@@ -1,5 +1,7 @@
 # Zap
 
+**Running Qwen4 on Windows?** [Cairn](cairn/README.md) is this fork's experimental Basalt engine and harness. It edits live INT8 KV on a Blackwell GPU. The Inkling instructions and adapters below are for the Mac implementation.
+
 **Zap lets an agent choose which parts of its working memory to release while it keeps working.** It can read a big file, check a detail, leave itself a note and free the file's space. The next step uses the surviving attention cache directly.
 
 [Install](#install) · [Instructions for agents](AGENT-INSTALL.md) · [Trained adapters](https://huggingface.co/kelloggt/Inkling-2-Mini-Zap) · [Training recipe](zap/study/endurance/README.md) · [Results](#how-far-did-it-get)
