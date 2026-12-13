@@ -1,0 +1,29 @@
+{
+  "config": {
+    "train_seed": 42751,
+    "test_seed": 73647,
+    "calendar_seed": 9321,
+    "days": 100,
+    "scale": 2,
+    "train_per_kind": 16,
+    "test_per_kind": 6,
+    "rank": 12,
+    "epochs": 160,
+    "output": 32768,
+    "strength": 1.0
+  },
+  "model": {
+    "config.json": "8216dd43157f5474cfff88f486a1e433fef703c674f694e485a86a761c412b1e",
+    "model.safetensors.index.json": "c1631065b7b00787993522dddc66a68b3abee869192977fb3dcb796e63bc5838",
+    "tokenizer.json": "7f332727f9a3f093dd452a39cc978e6757627e5dad1b0673aa4e75174f236dd6",
+    "chat_template.jinja": "53a9035f3255945704b5857657cfb00c1165090c0641c4f782a0cbf268cc16dc"
+  },
+  "prior": "0392d27d4f9a9492e9f82e8c140ea3e6dc232afc301513574ab2836eef84e87e",
+  "versions": {
+    "omlx": "0.8.6rc1",
+    "mlx": "0.32.5",
+    "mlx-lm": "0.32.3.dev8+g0d4d3d04f",
+    "mlx-vlm": "0.8.1",
+    "transformers": "5.25.1"
+  }
+}

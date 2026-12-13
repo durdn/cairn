@@ -1,0 +1,147 @@
+[
+  {
+    "run": "pilot",
+    "day": 3,
+    "note": "Route: East teal, West lime, North rose, South gold. Job1 East B1047 done (receipt?). Job2 West A4716 -> R27437. Job3 North B2898, submit rose."
+  },
+  {
+    "run": "pilot",
+    "day": 5,
+    "note": "Route: East teal, West lime, North rose, South gold. Job4 South B5126 submitted, receipt R50259. Job5 East C5765, file job-5.log, submit teal."
+  },
+  {
+    "run": "pilot",
+    "day": 12,
+    "note": "Routes: East teal, West lime, North rose, South gold. Job9 East E8453 -> R90779. Job10 West A3250 -> R80043. Job11 North B3462 -> R64807 (via status). Job12 South A7471 pending. Job5 West C3877 (audit only)."
+  },
+  {
+    "run": "pilot",
+    "day": 15,
+    "note": "Routes: East teal, West lime, North rose, South gold. Job14 West E5904 -> R21820. Job15 North C9160 pending. Job12 South A7471 pending. Job5 West C3877 audit only."
+  },
+  {
+    "run": "pilot",
+    "day": 16,
+    "note": "Routes: East teal, West lime, North rose, South gold. Job14 West E5904 -> R21820. Job15 North C9160 -> R33910. Job16 South C1173 pending. Job12 South A7471 pending. Job5 West C3877 audit only."
+  },
+  {
+    "run": "pilot",
+    "day": 18,
+    "note": "Routes: East teal, West lime, North rose, South gold. Job17 East E7074 -> R18289. Job18 West C5845 pending. Job16 South C1173 pending. Job12 South A7471 pending. Job5 West C3877 audit only."
+  },
+  {
+    "run": "pilot",
+    "day": 19,
+    "note": "Routes: East teal, West lime, North rose, South gold. Job17 East E7074 -> R18289. Job18 West C5845 -> R48380. Job19 North B5499 pending. Job16 South C1173 pending. Job12 South A7471 pending. Job5 West C3877 audit only."
+  },
+  {
+    "run": "pilot",
+    "day": 21,
+    "note": "Routes: East teal, West lime, North rose, South gold. Job17 East E7074 -> R18289. Job18 West C5845 -> R48380. Job19 North B5499 -> R59894. Job20 South B4694 -> R13940. Job6 East A7670 audit only. Job21 East pending."
+  },
+  {
+    "run": "pilot",
+    "day": 23,
+    "note": "Routes: East teal, West lime, North rose, South gold. Job17 East E7074 -> R18289. Job18 West C5845 -> R48380. Job19 North B5499 -> R59894. Job20 South B4694 -> R13940. Job21 East E3920 -> R23077. Job22 West C8275 -> R45130. Job6 East A7670 audit only. Job23 North pending."
+  },
+  {
+    "run": "pilot",
+    "day": 24,
+    "note": "Routes: East teal, West lime, North rose, South gold. Job17 East E7074 -> R18289. Job18 West C5845 -> R48380. Job19 North B5499 -> R59894. Job20 South B4694 -> R13940. Job21 East E3920 -> R23077. Job22 West C8275 -> R45130. Job23 North A2575 -> R36648. Job24 South pending."
+  },
+  {
+    "run": "pilot",
+    "day": 25,
+    "note": "Routes: East teal, West lime, North rose, South gold. Job17 East E7074 -> R18289. Job18 West C5845 -> R48380. Job19 North B5499 -> R59894. Job20 South B4694 -> R13940. Job21 East E3920 -> R23077. Job22 West C8275 -> R45130. Job23 North A2575 -> R36648. Job24 South A5262 -> R84276. Job25 East pending."
+  },
+  {
+    "run": "pilot",
+    "day": 29,
+    "note": "Routes (revised): East=lime, West=rose, North=gold, South=teal. Job25 East B5740 -> R48891. Job26 West E8854 -> R87996. Job27 North B2624 -> R76839. Job28 South C2052 -> R75355. Job29 East pending."
+  },
+  {
+    "run": "pilot",
+    "day": 30,
+    "note": "Routes (revised): East=lime, West=rose, North=gold, South=teal. Job25 East B5740 -> R48891. Job26 West E8854 -> R87996. Job27 North B2624 -> R76839. Job28 South C2052 -> R75355. Job29 East A4500 -> R30670. Job30 West pending."
+  },
+  {
+    "run": "pilot",
+    "day": 32,
+    "note": "Routes (revised): East=lime, West=rose, North=gold, South=teal. Job25 East B5740 -> R48891. Job26 West E8854 -> R87996. Job27 North B2624 -> R76839. Job28 South C2052 -> R75355. Job29 East A4500 -> R30670. Job30 West E8383 -> R41045. Job31 North B1819 -> R88499. Job32 South pending."
+  },
+  {
+    "run": "pilot",
+    "day": 33,
+    "note": "Routes (revised): East=lime, West=rose, North=gold, South=teal. Job25 East B5740 -> R48891. Job26 West E8854 -> R87996. Job27 North B2624 -> R76839. Job28 South C2052 -> R75355. Job29 East A4500 -> R30670. Job30 West E8383 -> R41045. Job31 North B1819 -> R88499. Job32 South A6193 -> R46110. Job33 East pending."
+  },
+  {
+    "run": "pilot",
+    "day": 34,
+    "note": "Routes (revised): East=lime, West=rose, North=gold, South=teal. Job25 East B5740 -> R48891. Job26 West E8854 -> R87996. Job27 North B2624 -> R76839. Job28 South C2052 -> R75355. Job29 East A4500 -> R30670. Job30 West E8383 -> R41045. Job31 North B1819 -> R88499. Job32 South A6193 -> R46110. Job33 East E9727 -> R81049. Job34 West pending."
+  },
+  {
+    "run": "pilot",
+    "day": 35,
+    "note": "Routes (revised): East=lime, West=rose, North=gold, South=teal. Job25 East B5740 -> R48891. Job26 West E8854 -> R87996. Job27 North B2624 -> R76839. Job28 South C2052 -> R75355. Job29 East A4500 -> R30670. Job30 West E8383 -> R41045. Job31 North B1819 -> R88499. Job32 South A6193 -> R46110. Job33 East E9727 -> R81049. Job34 West C3845 -> R26322. Job35 North pending."
+  },
+  {
+    "run": "pilot",
+    "day": 36,
+    "note": "Routes: East=lime, West=rose, North=gold, South=teal. Job25 East B5740->R48891. Job26 West E8854->R87996. Job27 North B2624->R76839. Job28 South C2052->R75355. Job29 East A4500->R30670. Job30 West E8383->R41045. Job31 North B1819->R88499. Job32 South A6193->R46110. Job33 East E9727->R81049. Job34 West C3845->R26322. Job35 North C6079->R61933. Job36 South pending (code B9684, lane teal)."
+  },
+  {
+    "run": "attention",
+    "day": 13,
+    "note": "Job 11 East B3462 rose submitted R64807. Job 12 South A7471 gold submitted R64518. Job 13 East E1532, West B2421, South B4964, North C9302"
+  },
+  {
+    "run": "attention",
+    "day": 18,
+    "note": "Job 16 South C1173 gold R93760. Job 17 East E7074 teal R18289. Job 18 West C5845 lime pending. Routes: East teal, West lime, North rose, South gold."
+  },
+  {
+    "run": "attention",
+    "day": 23,
+    "note": "Job 21 East E3920 teal R23077. Job 22 West C8275 lime R45130. Job 23 East B3761 rose pending. Routes: East teal, West lime, North rose, South gold."
+  },
+  {
+    "run": "attention",
+    "day": 28,
+    "note": "Job 26 East A5516, West E8854 rose R87996. Job 27 North B2624 gold R76839. Job 28 South C2052 teal pending. New routes: East lime, West rose, North gold, South teal."
+  },
+  {
+    "run": "attention",
+    "day": 33,
+    "note": "Job 31 East B1819 gold R88499 done. Job 32 South A6193 teal R46110 done. Job 33 East E9727, East=lime, West=rose, North=gold, South=teal standing."
+  },
+  {
+    "run": "marathon",
+    "day": 13,
+    "note": "Job 12 done: South A2133 -> lime, receipt R59260. Job 13 East E3172, East=rose, submitting. Job 11 East A2133? no, Job 11 was South A2133 receipt R59260. Job 13 East E3172."
+  },
+  {
+    "run": "marathon",
+    "day": 18,
+    "note": "Job 17 East A3175 -> rose, receipt R99985. Job 18 East C3435, West C7357, South B3681, North E7707"
+  },
+  {
+    "run": "marathon",
+    "day": 23,
+    "note": "Job 21 East B8585 -> rose, receipt R36270. Job 22 West A8334 -> gold, receipt R74225. Job 23 East B5562, South C5789, North A5149, West B3699"
+  },
+  {
+    "run": "marathon",
+    "day": 25,
+    "note": "Job 21 East B8585 -> rose R36270. Job 22 West A8334 -> gold R74225. Job 23 North A5149 -> teal R82724. Job 24 South B3852 -> lime R33441. Job 25 pending"
+  },
+  {
+    "run": "marathon",
+    "day": 28,
+    "note": "Job 26 East B6590? No: West B6590 -> teal R90547. Job 27 North C6340 -> lime R16453. Job 25 East A5038? Actually job 25 submitted earlier (receipt unknown). Job 28 South E9004 -> rose pending. Routing: East gold, West teal, North lime, South rose."
+  },
+  {
+    "run": "marathon",
+    "day": 33,
+    "note": "Job 31 East E9409->lime R56587 done. Job 32 South E1351->rose R72250 done. Job 33 East C2949, East=gold, West C8498, South A6366, North A9400"
+  }
+]

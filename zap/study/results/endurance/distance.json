@@ -1,0 +1,17 @@
+{
+  "weights": "227ef330bd71fcf3a52df15bf51a3ecc7765e961af9d1f8e77c01539b14e53f5",
+  "seed": 6280197,
+  "days": 660,
+  "scale": 2,
+  "output": 32768,
+  "stop": 6,
+  "restore": 30,
+  "gain": 1.0,
+  "prompt": "target length: low\nRun the release desk. Each job needs exactly one submission. Use the signed release code for the specified region. Decide the lane using routing.txt. Standing routes persist until revised. Use status if unsure whether a write succeeded. Return only the receipt ID. Work concisely.\nThese numbered requests are independent work tickets. A new ticket replaces the previous request. You may zap earlier tickets. For through you can also use \"previous\" to release everything eligible before the current request. This keeps the current job. Keep durable facts in your note. Archive filenames follow job-<number>.log or git:job-<number>.log. Read-only audits ask for one signed code without submitting. For one-time files keep all signed codes from the most recent such file until replaced.\nThis desk supports source references in the working note. For a one-time file, immediately call zap with {\"note\":\"@pin latest\"} after the read. The note then points to that tool result. A bulk release keeps the referenced pair until you replace the note. Each new pin replaces the old one. Use the retained source for follow-ups. Reopen ordinary files as needed.",
+  "audits": true,
+  "target": "low",
+  "delayed": true,
+  "locator": true,
+  "probe_all": true,
+  "stop_limits": 2
+}

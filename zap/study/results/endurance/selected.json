@@ -1,0 +1,31 @@
+{
+  "model": "Inkling-2-Mini",
+  "version": 1,
+  "checkpoint": "mixed.e10.npz",
+  "checkpoint_sha256": "227ef330bd71fcf3a52df15bf51a3ecc7765e961af9d1f8e77c01539b14e53f5",
+  "base_fingerprint": "engine.json",
+  "adapter_code": "zap.study.endurance.network.attach",
+  "study_runner": "zap.study.endurance.trial",
+  "taps": [
+    5,
+    17,
+    29,
+    41,
+    47,
+    48
+  ],
+  "trained_weights": 5216688,
+  "pin": true,
+  "locator": true,
+  "target": "low",
+  "gain": 1.0,
+  "probe_schedule": "--delayed --probe-all",
+  "training_stages": [
+    "retain.e18.npz",
+    "tuned.e10.npz",
+    "mixed.e10.npz"
+  ],
+  "validation": "distance.scores.json",
+  "study_log_sha256": "374e2046604cb203ef0bbec007420d95e3fd55f29660f7bfe75acf8c101b3fe3",
+  "trained_with": "zap/study/endurance/train_release.sh"
+}

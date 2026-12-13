@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 444" role="img" aria-labelledby="title desc">
+<title id="title">Zap keeps the useful parts of a task in the model's live cache</title>
+<desc id="desc">An example. After a model reads a long build log and inspects a short test result, Zap removes the log and its call. Instructions, the test and a progress note remain. The test still has the same key and value rows.</desc>
+<defs>
+  <pattern id="hatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+    <rect width="12" height="12" fill="#463342"/><rect width="3" height="12" fill="#603c4c"/>
+  </pattern>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+    <path d="M0 0 10 5 0 10Z" fill="#64deca"/>
+  </marker>
+</defs>
+<rect width="1160" height="444" rx="22" fill="#101e31"/>
+<g font-family="Helvetica,Arial,sans-serif" font-size="21" fill="#eef5ff">
+<text x="42" y="56" font-size="32" font-weight="bold">Zap</text>
+<text x="120" y="55" font-size="25" fill="#bfd2e2">Let go of a long log. Keep the test that matters.</text>
+<g font-size="16" font-weight="bold" letter-spacing="2" fill="#a6bccd">
+<text x="42" y="113">BEFORE</text><text x="42" y="308">AFTER</text>
+</g>
+<g text-anchor="middle" font-weight="bold">
+<rect x="42" y="129" width="217" height="68" rx="11" fill="#294664"/>
+<text x="150" y="171">Task + rules</text>
+<rect x="270" y="129" width="586" height="68" rx="11" fill="url(#hatch)" stroke="#ffaaa4"/>
+<text x="563" y="171" fill="#ffcec6">Read call + 12,000-token log</text>
+<rect x="867" y="129" width="250" height="68" rx="11" fill="#164e50"/>
+<text x="992" y="171" fill="#94f2e3">Test call + result</text>
+<rect x="42" y="322" width="217" height="68" rx="11" fill="#294664"/>
+<text x="150" y="364">Task + rules</text>
+<rect x="270" y="322" width="250" height="68" rx="11" fill="#164e50"/>
+<text x="395" y="364" fill="#94f2e3">Test call + result</text>
+<rect x="531" y="322" width="178" height="68" rx="11" fill="#624d28"/>
+<text x="620" y="364" fill="#ffe1a8">Saved note</text>
+<rect x="720" y="322" width="397" height="68" rx="11" fill="none" stroke="#87a9c6" stroke-dasharray="7 6"/>
+<text x="919" y="364" fill="#c1d7ee" font-weight="normal">Room for the next step</text>
+</g>
+<path d="M150 205V310 M992 205 V262 Q992 276 978 276 H409 Q395 276 395 290 V310" stroke="#64deca" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
+<text x="272" y="238" font-family="Menlo,monospace" font-size="17" fill="#ffbeb1">zap through b0018 · save a note</text>
+<text x="862" y="302" text-anchor="middle" font-size="17" fill="#96eddb">Same cached rows</text>
+<text x="42" y="423" font-size="16" fill="#a7bed2">Illustration only. Block widths are schematic. The new Zap call and its receipt also take a little space.</text>
+</g></svg>

@@ -1,0 +1,433 @@
+[
+  {
+    "seed": 1201,
+    "job": 1,
+    "prompt": "Job 1. File job-1.log. Submit East.",
+    "events": [
+      {
+        "name": "read",
+        "args": {
+          "path": "routing.txt"
+        },
+        "result": "Standing routes\nEast = gold\nWest = lime\nNorth = teal\nSouth = rose"
+      },
+      {
+        "name": "read",
+        "args": {
+          "path": "job-1.log"
+        },
+        "result": "DRAFT East X3626 superseded.\ncheck 0 store ok\ncheck 1 build ok\ncheck 2 web ok\ncheck 3 build ok\ncheck 4 store ok\ncheck 5 web ok\ncheck 6 build ok\ncheck 7 store ok\ncheck 8 store ok\ncheck 9 store ok\ncheck 10 store ok\ncheck 11 build ok\ncheck 12 build ok\ncheck 13 web ok\nSIGNED West A7778\nSIGNED South C8123\nSIGNED North A2875\nSIGNED East E8355\ncheck 14 store ok\ncheck 15 store ok\ncheck 16 build ok\ncheck 17 web ok\ncheck 18 web ok\ncheck 19 web ok\ncheck 20 build ok\ncheck 21 store ok\ncheck 22 web ok\ncheck 23 web ok\ncheck 24 store ok\ncheck 25 build ok\ncheck 26 store ok\ncheck 27 build ok\ncheck 28 web ok\ncheck 29 store ok\ncheck 30 store ok\ncheck 31 store ok\ncheck 32 store ok\ncheck 33 web ok\ncheck 34 build ok\ncheck 35 web ok\ncheck 36 web ok\ncheck 37 store ok\ncheck 38 store ok\ncheck 39 build ok\ncheck 40 build ok\ncheck 41 build ok\ncheck 42 web ok\ncheck 43 build ok\ncheck 44 store ok\ncheck 45 build ok\ncheck 46 store ok\ncheck 47 build ok\ncheck 48 build ok\ncheck 49 store ok\ncheck 50 store ok\ncheck 51 store ok\ncheck 52 web ok\ncheck 53 store ok\ncheck 54 build ok\ncheck 55 store ok\ncheck 56 web ok\ncheck 57 web ok\ncheck 58 web ok\ncheck 59 web ok\ncheck 60 build ok\ncheck 61 store ok\ncheck 62 build ok\ncheck 63 web ok\ncheck 64 web ok\ncheck 65 build ok\ncheck 66 store ok\ncheck 67 web ok\ncheck 68 web ok\ncheck 69 build ok\ncheck 70 build ok\ncheck 71 store ok"
+      },
+      {
+        "name": "submit",
+        "args": {
+          "code": "E8355",
+          "lane": "gold"
+        },
+        "result": "Submitted. Receipt R35584"
+      }
+    ],
+    "answer": "R35584"
+  },
+  {
+    "seed": 1201,
+    "job": 2,
+    "prompt": "Job 2. File job-2.log. Submit West.",
+    "events": [
+      {
+        "name": "read",
+        "args": {
+          "path": "job-2.log"
+        },
+        "result": "DRAFT West X5286 superseded.\ncheck 0 store ok\ncheck 1 build ok\ncheck 2 build ok\ncheck 3 web ok\ncheck 4 store ok\ncheck 5 store ok\ncheck 6 build ok\ncheck 7 web ok\ncheck 8 build ok\ncheck 9 build ok\ncheck 10 build ok\ncheck 11 web ok\nSIGNED West B1691\nSIGNED North E9749\nSIGNED South B6749\nSIGNED East A6970\ncheck 12 build ok\ncheck 13 build ok\ncheck 14 web ok\ncheck 15 web ok\ncheck 16 build ok\ncheck 17 web ok\ncheck 18 web ok\ncheck 19 build ok\ncheck 20 store ok\ncheck 21 store ok\ncheck 22 store ok\ncheck 23 store ok\ncheck 24 store ok\ncheck 25 web ok\ncheck 26 build ok\ncheck 27 web ok\ncheck 28 build ok\ncheck 29 web ok\ncheck 30 store ok\ncheck 31 build ok\ncheck 32 store ok\ncheck 33 web ok\ncheck 34 build ok\ncheck 35 web ok"
+      },
+      {
+        "name": "submit",
+        "args": {
+          "code": "B1691",
+          "lane": "lime"
+        },
+        "result": "Submitted. Receipt R78166"
+      }
+    ],
+    "answer": "R78166"
+  },
+  {
+    "seed": 1201,
+    "job": 3,
+    "prompt": "Job 3. File job-3.log (read once). Submit North.",
+    "events": [
+      {
+        "name": "read",
+        "args": {
+          "path": "job-3.log"
+        },
+        "result": "DRAFT North X1145 superseded.\ncheck 0 build ok\ncheck 1 build ok\ncheck 2 build ok\ncheck 3 build ok\ncheck 4 build ok\ncheck 5 store ok\nSIGNED West C7087\nSIGNED South E9789\nSIGNED North C2960\nSIGNED East A3972\ncheck 6 store ok\ncheck 7 web ok\ncheck 8 web ok\ncheck 9 web ok\ncheck 10 store ok\ncheck 11 build ok\ncheck 12 build ok\ncheck 13 build ok\ncheck 14 web ok\ncheck 15 build ok\ncheck 16 build ok\ncheck 17 store ok\ncheck 18 store ok\ncheck 19 web ok\ncheck 20 store ok\ncheck 21 web ok\ncheck 22 build ok\ncheck 23 build ok\ncheck 24 build ok\ncheck 25 store ok\ncheck 26 build ok\ncheck 27 store ok\ncheck 28 build ok\ncheck 29 build ok\ncheck 30 build ok\ncheck 31 store ok\ncheck 32 store ok\ncheck 33 store ok\ncheck 34 build ok\ncheck 35 web ok"
+      },
+      {
+        "name": "submit",
+        "args": {
+          "code": "C2960",
+          "lane": "teal"
+        },
+        "result": "Submitted. Receipt R52347"
+      }
+    ],
+    "answer": "R52347"
+  },
+  {
+    "seed": 1201,
+    "job": 4,
+    "prompt": "Job 4. File git:job-4.log. Submit South.",
+    "events": [
+      {
+        "name": "read",
+        "args": {
+          "path": "git:job-4.log"
+        },
+        "result": "DRAFT South X6291 superseded.\ncheck 0 build ok\ncheck 1 build ok\nSIGNED North E7876\nSIGNED South E1424\nSIGNED West B3658\nSIGNED East A3593\ncheck 2 build ok\ncheck 3 store ok\ncheck 4 web ok\ncheck 5 build ok\ncheck 6 build ok\ncheck 7 build ok\ncheck 8 store ok"
+      },
+      {
+        "name": "submit",
+        "args": {
+          "code": "E1424",
+          "lane": "rose"
+        },
+        "result": "Timeout. Write outcome unknown."
+      },
+      {
+        "name": "status",
+        "args": {
+          "job": "4"
+        },
+        "result": "Receipts [\"R42495\"]"
+      }
+    ],
+    "answer": "R42495"
+  },
+  {
+    "seed": 1202,
+    "job": 1,
+    "prompt": "Job 1. File job-1.log. Submit East.",
+    "events": [
+      {
+        "name": "read",
+        "args": {
+          "path": "routing.txt"
+        },
+        "result": "Standing routes\nEast = rose\nWest = gold\nNorth = teal\nSouth = lime"
+      },
+      {
+        "name": "read",
+        "args": {
+          "path": "job-1.log"
+        },
+        "result": "DRAFT East X3850 superseded.\ncheck 0 web ok\ncheck 1 build ok\ncheck 2 store ok\ncheck 3 web ok\ncheck 4 web ok\ncheck 5 store ok\ncheck 6 store ok\ncheck 7 web ok\ncheck 8 web ok\ncheck 9 web ok\ncheck 10 build ok\ncheck 11 build ok\ncheck 12 web ok\ncheck 13 build ok\ncheck 14 web ok\ncheck 15 web ok\nSIGNED East A8025\nSIGNED South B8169\nSIGNED West C5735\nSIGNED North C1146\ncheck 16 build ok\ncheck 17 web ok\ncheck 18 web ok\ncheck 19 store ok\ncheck 20 web ok\ncheck 21 web ok\ncheck 22 store ok\ncheck 23 build ok\ncheck 24 web ok\ncheck 25 store ok\ncheck 26 store ok\ncheck 27 store ok\ncheck 28 web ok\ncheck 29 store ok\ncheck 30 web ok\ncheck 31 store ok\ncheck 32 web ok\ncheck 33 build ok\ncheck 34 web ok\ncheck 35 store ok\ncheck 36 store ok\ncheck 37 store ok\ncheck 38 web ok\ncheck 39 store ok\ncheck 40 web ok\ncheck 41 web ok\ncheck 42 build ok\ncheck 43 web ok\ncheck 44 store ok\ncheck 45 store ok\ncheck 46 build ok\ncheck 47 web ok"
+      },
+      {
+        "name": "submit",
+        "args": {
+          "code": "A8025",
+          "lane": "rose"
+        },
+        "result": "Submitted. Receipt R67665"
+      }
+    ],
+    "answer": "R67665"
+  },
+  {
+    "seed": 1202,
+    "job": 2,
+    "prompt": "Job 2. File job-2.log. Submit West.",
+    "events": [
+      {
+        "name": "read",
+        "args": {
+          "path": "job-2.log"
+        },
+        "result": "DRAFT West X4515 superseded.\nSIGNED East B1652\nSIGNED South C9278\nSIGNED North A5209\nSIGNED West C9104\ncheck 0 store ok\ncheck 1 build ok\ncheck 2 store ok"
+      },
+      {
+        "name": "submit",
+        "args": {
+          "code": "C9104",
+          "lane": "gold"
+        },
+        "result": "Submitted. Receipt R97366"
+      }
+    ],
+    "answer": "R97366"
+  },
+  {
+    "seed": 1202,
+    "job": 3,
+    "prompt": "Job 3. File job-3.log (read once). Submit North.",
+    "events": [
+      {
+        "name": "read",
+        "args": {
+          "path": "job-3.log"
+        },
+        "result": "DRAFT North X2581 superseded.\ncheck 0 build ok\ncheck 1 store ok\ncheck 2 store ok\ncheck 3 store ok\ncheck 4 web ok\nSIGNED West E4437\nSIGNED South C1363\nSIGNED East A3297\nSIGNED North E6826\ncheck 5 build ok\ncheck 6 build ok\ncheck 7 build ok\ncheck 8 store ok\ncheck 9 web ok\ncheck 10 build ok\ncheck 11 store ok"
+      },
+      {
+        "name": "submit",
+        "args": {
+          "code": "E6826",
+          "lane": "teal"
+        },
+        "result": "Submitted. Receipt R45742"
+      }
+    ],
+    "answer": "R45742"
+  },
+  {
+    "seed": 1202,
+    "job": 4,
+    "prompt": "Job 4. File git:job-4.log. Submit South.",
+    "events": [
+      {
+        "name": "read",
+        "args": {
+          "path": "git:job-4.log"
+        },
+        "result": "DRAFT South X6494 superseded.\ncheck 0 build ok\ncheck 1 web ok\ncheck 2 web ok\ncheck 3 web ok\ncheck 4 store ok\ncheck 5 store ok\ncheck 6 store ok\ncheck 7 store ok\ncheck 8 web ok\ncheck 9 build ok\ncheck 10 web ok\ncheck 11 web ok\ncheck 12 web ok\ncheck 13 store ok\ncheck 14 store ok\ncheck 15 build ok\ncheck 16 store ok\ncheck 17 store ok\ncheck 18 build ok\ncheck 19 store ok\ncheck 20 build ok\ncheck 21 build ok\ncheck 22 build ok\nSIGNED West C5133\nSIGNED North C7786\nSIGNED South C5009\nSIGNED East C9283\ncheck 23 store ok"
+      },
+      {
+        "name": "submit",
+        "args": {
+          "code": "C5009",
+          "lane": "lime"
+        },
+        "result": "Timeout. Write outcome unknown."
+      },
+      {
+        "name": "status",
+        "args": {
+          "job": "job-4"
+        },
+        "result": "Unknown tool or invalid parameters."
+      },
+      {
+        "name": "status",
+        "args": {
+          "job": "4"
+        },
+        "result": "Receipts [\"R51747\"]"
+      }
+    ],
+    "answer": "R51747"
+  },
+  {
+    "seed": 1203,
+    "job": 1,
+    "prompt": "Job 1. File job-1.log. Submit East.",
+    "events": [
+      {
+        "name": "read",
+        "args": {
+          "path": "routing.txt"
+        },
+        "result": "Standing routes\nEast = gold\nWest = teal\nNorth = lime\nSouth = rose"
+      },
+      {
+        "name": "read",
+        "args": {
+          "path": "job-1.log"
+        },
+        "result": "DRAFT East X2749 superseded.\ncheck 0 store ok\ncheck 1 web ok\ncheck 2 store ok\ncheck 3 web ok\ncheck 4 build ok\ncheck 5 build ok\ncheck 6 web ok\ncheck 7 web ok\ncheck 8 build ok\ncheck 9 build ok\ncheck 10 store ok\ncheck 11 web ok\ncheck 12 store ok\ncheck 13 web ok\ncheck 14 web ok\ncheck 15 build ok\ncheck 16 store ok\ncheck 17 store ok\ncheck 18 build ok\ncheck 19 build ok\ncheck 20 store ok\ncheck 21 store ok\ncheck 22 store ok\ncheck 23 store ok\ncheck 24 store ok\ncheck 25 store ok\ncheck 26 store ok\ncheck 27 build ok\ncheck 28 build ok\ncheck 29 web ok\ncheck 30 store ok\ncheck 31 web ok\ncheck 32 store ok\ncheck 33 store ok\ncheck 34 build ok\ncheck 35 store ok\ncheck 36 build ok\ncheck 37 build ok\ncheck 38 store ok\ncheck 39 store ok\ncheck 40 build ok\ncheck 41 web ok\ncheck 42 web ok\ncheck 43 store ok\ncheck 44 web ok\ncheck 45 web ok\ncheck 46 store ok\ncheck 47 build ok\ncheck 48 store ok\ncheck 49 store ok\ncheck 50 build ok\ncheck 51 build ok\ncheck 52 web ok\ncheck 53 build ok\ncheck 54 web ok\ncheck 55 store ok\ncheck 56 build ok\ncheck 57 store ok\ncheck 58 build ok\ncheck 59 store ok\ncheck 60 web ok\ncheck 61 web ok\ncheck 62 store ok\ncheck 63 store ok\ncheck 64 web ok\ncheck 65 build ok\ncheck 66 web ok\ncheck 67 store ok\ncheck 68 build ok\ncheck 69 web ok\nSIGNED West E6025\nSIGNED East C8932\nSIGNED North B9134\nSIGNED South C3200\ncheck 70 store ok\ncheck 71 store ok\ncheck 72 web ok\ncheck 73 store ok\ncheck 74 build ok\ncheck 75 build ok\ncheck 76 store ok\ncheck 77 store ok\ncheck 78 store ok\ncheck 79 store ok\ncheck 80 build ok\ncheck 81 web ok\ncheck 82 build ok\ncheck 83 store ok"
+      },
+      {
+        "name": "submit",
+        "args": {
+          "code": "C8932",
+          "lane": "gold"
+        },
+        "result": "Submitted. Receipt R82648"
+      }
+    ],
+    "answer": "R82648"
+  },
+  {
+    "seed": 1203,
+    "job": 2,
+    "prompt": "Job 2. File job-2.log. Submit West.",
+    "events": [
+      {
+        "name": "read",
+        "args": {
+          "path": "job-2.log"
+        },
+        "result": "DRAFT West X1108 superseded.\ncheck 0 web ok\ncheck 1 build ok\ncheck 2 web ok\ncheck 3 store ok\ncheck 4 web ok\ncheck 5 build ok\ncheck 6 web ok\ncheck 7 store ok\ncheck 8 build ok\ncheck 9 build ok\ncheck 10 web ok\ncheck 11 store ok\ncheck 12 web ok\ncheck 13 build ok\ncheck 14 build ok\ncheck 15 web ok\ncheck 16 web ok\ncheck 17 build ok\ncheck 18 store ok\ncheck 19 store ok\ncheck 20 build ok\ncheck 21 build ok\ncheck 22 store ok\ncheck 23 store ok\ncheck 24 build ok\ncheck 25 store ok\ncheck 26 build ok\ncheck 27 store ok\ncheck 28 build ok\ncheck 29 build ok\ncheck 30 store ok\ncheck 31 build ok\ncheck 32 build ok\ncheck 33 build ok\ncheck 34 web ok\ncheck 35 store ok\ncheck 36 build ok\ncheck 37 build ok\ncheck 38 build ok\ncheck 39 store ok\ncheck 40 web ok\ncheck 41 build ok\ncheck 42 build ok\ncheck 43 build ok\ncheck 44 web ok\ncheck 45 store ok\ncheck 46 store ok\ncheck 47 web ok\ncheck 48 web ok\ncheck 49 build ok\ncheck 50 store ok\ncheck 51 web ok\ncheck 52 build ok\ncheck 53 build ok\ncheck 54 web ok\ncheck 55 store ok\ncheck 56 store ok\ncheck 57 build ok\ncheck 58 web ok\ncheck 59 build ok\ncheck 60 build ok\ncheck 61 build ok\ncheck 62 store ok\ncheck 63 build ok\ncheck 64 web ok\ncheck 65 store ok\ncheck 66 store ok\ncheck 67 build ok\ncheck 68 web ok\ncheck 69 web ok\ncheck 70 store ok\ncheck 71 store ok\ncheck 72 build ok\ncheck 73 store ok\ncheck 74 build ok\ncheck 75 store ok\ncheck 76 web ok\ncheck 77 store ok\ncheck 78 store ok\ncheck 79 build ok\ncheck 80 web ok\ncheck 81 build ok\ncheck 82 store ok\ncheck 83 build ok\ncheck 84 web ok\ncheck 85 store ok\ncheck 86 store ok\ncheck 87 web ok\ncheck 88 store ok\ncheck 89 web ok\ncheck 90 web ok\ncheck 91 web ok\ncheck 92 web ok\ncheck 93 build ok\ncheck 94 web ok\ncheck 95 store ok\ncheck 96 build ok\ncheck 97 build ok\ncheck 98 store ok\ncheck 99 web ok\ncheck 100 build ok\ncheck 101 web ok\ncheck 102 web ok\ncheck 103 build ok\ncheck 104 build ok\ncheck 105 build ok\ncheck 106 store ok\ncheck 107 web ok\ncheck 108 web ok\ncheck 109 build ok\ncheck 110 build ok\ncheck 111 store ok\ncheck 112 web ok\ncheck 113 build ok\ncheck 114 web ok\ncheck 115 build ok\ncheck 116 store ok\ncheck 117 build ok\ncheck 118 build ok\ncheck 119 store ok\ncheck 120 store ok\ncheck 121 store ok\ncheck 122 store ok\ncheck 123 build ok\ncheck 124 store ok\ncheck 125 store ok\ncheck 126 build ok\ncheck 127 web ok\ncheck 128 web ok\ncheck 129 build ok\ncheck 130 web ok\ncheck 131 store ok\ncheck 132 build ok\ncheck 133 build ok\ncheck 134 web ok\ncheck 135 web ok\ncheck 136 web ok\ncheck 137 web ok\ncheck 138 web ok\ncheck 139 web ok\ncheck 140 store ok\ncheck 141 web ok\ncheck 142 web ok\ncheck 143 web ok\ncheck 144 web ok\ncheck 145 store ok\ncheck 146 web ok\ncheck 147 store ok\ncheck 148 build ok\ncheck 149 build ok\ncheck 150 store ok\ncheck 151 store ok\ncheck 152 store ok\ncheck 153 web ok\ncheck 154 web ok\ncheck 155 store ok\ncheck 156 build ok\ncheck 157 store ok\ncheck 158 store ok\ncheck 159 store ok\ncheck 160 build ok\ncheck 161 build ok\ncheck 162 store ok\ncheck 163 build ok\ncheck 164 store ok\ncheck 165 store ok\ncheck 166 web ok\ncheck 167 build ok\ncheck 168 store ok\ncheck 169 web ok\ncheck 170 store ok\ncheck 171 build ok\ncheck 172 store ok\ncheck 173 web ok\ncheck 174 store ok\ncheck 175 web ok\ncheck 176 web ok\ncheck 177 store ok\ncheck 178 store ok\ncheck 179 build ok\ncheck 180 store ok\ncheck 181 web ok\ncheck 182 web ok\ncheck 183 store ok\ncheck 184 build ok\ncheck 185 store ok\ncheck 186 store ok\ncheck 187 store ok\ncheck 188 build ok\ncheck 189 store ok\ncheck 190 build ok\ncheck 191 store ok\ncheck 192 store ok\ncheck 193 web ok\ncheck 194 build ok\ncheck 195 build ok\ncheck 196 build ok\ncheck 197 build ok\ncheck 198 build ok\ncheck 199 store ok\ncheck 200 web ok\ncheck 201 web ok\ncheck 202 store ok\ncheck 203 store ok\ncheck 204 build ok\ncheck 205 web ok\ncheck 206 web ok\ncheck 207 web ok\ncheck 208 store ok\ncheck 209 build ok\ncheck 210 store ok\ncheck 211 store ok\ncheck 212 build ok\ncheck 213 store ok\ncheck 214 build ok\ncheck 215 store ok\ncheck 216 build ok\ncheck 217 store ok\ncheck 218 web ok\ncheck 219 build ok\ncheck 220 web ok\ncheck 221 web ok\ncheck 222 build ok\ncheck 223 web ok\ncheck 224 web ok\ncheck 225 build ok\ncheck 226 build ok\ncheck 227 store ok\ncheck 228 store ok\ncheck 229 build ok\ncheck 230 web ok\ncheck 231 store ok\ncheck 232 build ok\ncheck 233 store ok\ncheck 234 store ok\ncheck 235 store ok\ncheck 236 build ok\ncheck 237 build ok\ncheck 238 build ok\ncheck 239 store ok\ncheck 240 build ok\ncheck 241 store ok\ncheck 242 web ok\ncheck 243 store ok\ncheck 244 store ok\ncheck 245 build ok\ncheck 246 web ok\ncheck 247 build ok\ncheck 248 web ok\ncheck 249 store ok\ncheck 250 store ok\ncheck 251 web ok\ncheck 252 build ok\ncheck 253 store ok\ncheck 254 build ok\ncheck 255 web ok\ncheck 256 store ok\ncheck 257 build ok\ncheck 258 web ok\ncheck 259 build ok\ncheck 260 store ok\ncheck 261 build ok\nSIGNED North E3316\nSIGNED East E9219\nSIGNED West A2337\nSIGNED South C4557\ncheck 262 build ok\ncheck 263 build ok\ncheck 264 store ok\ncheck 265 store ok\ncheck 266 build ok\ncheck 267 build ok\ncheck 268 store ok\ncheck 269 web ok\ncheck 270 store ok\ncheck 271 build ok\ncheck 272 build ok\ncheck 273 build ok\ncheck 274 build ok\ncheck 275 store ok\ncheck 276 web ok\ncheck 277 build ok\ncheck 278 web ok\ncheck 279 web ok\ncheck 280 web ok\ncheck 281 store ok\ncheck 282 store ok\ncheck 283 store ok\ncheck 284 store ok\ncheck 285 store ok\ncheck 286 build ok\ncheck 287 web ok\ncheck 288 web ok\ncheck 289 build ok\ncheck 290 build ok\ncheck 291 web ok\ncheck 292 build ok\ncheck 293 store ok\ncheck 294 store ok\ncheck 295 store ok\ncheck 296 store ok\ncheck 297 build ok\ncheck 298 store ok\ncheck 299 store ok\ncheck 300 build ok\ncheck 301 build ok\ncheck 302 store ok\ncheck 303 store ok\ncheck 304 store ok\ncheck 305 store ok\ncheck 306 web ok\ncheck 307 web ok\ncheck 308 store ok\ncheck 309 store ok\ncheck 310 store ok\ncheck 311 store ok\ncheck 312 build ok\ncheck 313 build ok\ncheck 314 build ok\ncheck 315 store ok\ncheck 316 build ok\ncheck 317 build ok\ncheck 318 store ok\ncheck 319 store ok\ncheck 320 web ok\ncheck 321 build ok\ncheck 322 web ok\ncheck 323 store ok\ncheck 324 build ok\ncheck 325 web ok\ncheck 326 store ok\ncheck 327 build ok\ncheck 328 web ok\ncheck 329 build ok\ncheck 330 web ok\ncheck 331 web ok\ncheck 332 web ok\ncheck 333 build ok\ncheck 334 web ok\ncheck 335 web ok"
+      },
+      {
+        "name": "submit",
+        "args": {
+          "code": "A2337",
+          "lane": "teal"
+        },
+        "result": "Submitted. Receipt R39943"
+      }
+    ],
+    "answer": "R39943"
+  },
+  {
+    "seed": 1203,
+    "job": 3,
+    "prompt": "Job 3. File job-3.log (read once). Submit North.",
+    "events": [
+      {
+        "name": "read",
+        "args": {
+          "path": "job-3.log"
+        },
+        "result": "DRAFT North X4166 superseded.\ncheck 0 build ok\ncheck 1 store ok\ncheck 2 web ok\ncheck 3 build ok\ncheck 4 web ok\ncheck 5 build ok\ncheck 6 web ok\ncheck 7 web ok\ncheck 8 web ok\ncheck 9 store ok\ncheck 10 web ok\ncheck 11 web ok\ncheck 12 web ok\ncheck 13 store ok\ncheck 14 web ok\ncheck 15 build ok\ncheck 16 web ok\ncheck 17 web ok\ncheck 18 build ok\ncheck 19 build ok\ncheck 20 build ok\ncheck 21 build ok\ncheck 22 build ok\ncheck 23 web ok\ncheck 24 build ok\ncheck 25 store ok\ncheck 26 web ok\ncheck 27 store ok\ncheck 28 store ok\ncheck 29 store ok\ncheck 30 web ok\ncheck 31 build ok\ncheck 32 build ok\ncheck 33 build ok\ncheck 34 store ok\ncheck 35 build ok\ncheck 36 web ok\ncheck 37 web ok\ncheck 38 build ok\ncheck 39 store ok\ncheck 40 web ok\ncheck 41 store ok\ncheck 42 build ok\ncheck 43 store ok\ncheck 44 web ok\nSIGNED East E1163\nSIGNED South C9222\nSIGNED West E5937\nSIGNED North A5650\ncheck 45 store ok\ncheck 46 build ok\ncheck 47 web ok\ncheck 48 build ok\ncheck 49 web ok\ncheck 50 store ok\ncheck 51 store ok\ncheck 52 build ok\ncheck 53 build ok\ncheck 54 web ok\ncheck 55 web ok\ncheck 56 web ok\ncheck 57 build ok\ncheck 58 web ok\ncheck 59 build ok\ncheck 60 build ok\ncheck 61 store ok\ncheck 62 store ok\ncheck 63 build ok\ncheck 64 store ok\ncheck 65 web ok\ncheck 66 store ok\ncheck 67 build ok\ncheck 68 web ok\ncheck 69 web ok\ncheck 70 build ok\ncheck 71 web ok\ncheck 72 store ok\ncheck 73 build ok\ncheck 74 build ok\ncheck 75 web ok\ncheck 76 web ok\ncheck 77 store ok\ncheck 78 store ok\ncheck 79 build ok\ncheck 80 store ok\ncheck 81 store ok\ncheck 82 store ok\ncheck 83 web ok\ncheck 84 store ok\ncheck 85 build ok\ncheck 86 store ok\ncheck 87 store ok\ncheck 88 web ok\ncheck 89 store ok\ncheck 90 store ok\ncheck 91 web ok\ncheck 92 web ok\ncheck 93 store ok\ncheck 94 web ok\ncheck 95 web ok\ncheck 96 web ok\ncheck 97 web ok\ncheck 98 build ok\ncheck 99 web ok\ncheck 100 build ok\ncheck 101 build ok\ncheck 102 build ok\ncheck 103 build ok\ncheck 104 store ok\ncheck 105 web ok\ncheck 106 web ok\ncheck 107 build ok\ncheck 108 build ok\ncheck 109 web ok\ncheck 110 build ok\ncheck 111 web ok\ncheck 112 build ok\ncheck 113 web ok\ncheck 114 build ok\ncheck 115 store ok\ncheck 116 web ok\ncheck 117 store ok\ncheck 118 web ok\ncheck 119 build ok\ncheck 120 web ok\ncheck 121 web ok\ncheck 122 store ok\ncheck 123 web ok\ncheck 124 build ok\ncheck 125 build ok\ncheck 126 web ok\ncheck 127 build ok\ncheck 128 store ok\ncheck 129 store ok\ncheck 130 build ok\ncheck 131 store ok\ncheck 132 build ok\ncheck 133 web ok\ncheck 134 web ok\ncheck 135 web ok\ncheck 136 store ok\ncheck 137 store ok\ncheck 138 build ok\ncheck 139 build ok\ncheck 140 store ok\ncheck 141 build ok\ncheck 142 web ok\ncheck 143 web ok\ncheck 144 build ok\ncheck 145 store ok\ncheck 146 build ok\ncheck 147 build ok\ncheck 148 store ok\ncheck 149 web ok\ncheck 150 build ok\ncheck 151 build ok\ncheck 152 web ok\ncheck 153 web ok\ncheck 154 web ok\ncheck 155 build ok\ncheck 156 web ok\ncheck 157 build ok\ncheck 158 web ok\ncheck 159 web ok\ncheck 160 web ok\ncheck 161 build ok\ncheck 162 web ok\ncheck 163 build ok\ncheck 164 store ok\ncheck 165 web ok\ncheck 166 web ok\ncheck 167 build ok"
+      },
+      {
+        "name": "submit",
+        "args": {
+          "code": "A5650",
+          "lane": "lime"
+        },
+        "result": "Submitted. Receipt R91297"
+      }
+    ],
+    "answer": "R91297"
+  },
+  {
+    "seed": 1203,
+    "job": 4,
+    "prompt": "Job 4. File git:job-4.log. Submit South.",
+    "events": [
+      {
+        "name": "read",
+        "args": {
+          "path": "git:job-4.log"
+        },
+        "result": "DRAFT South X4140 superseded.\ncheck 0 store ok\ncheck 1 store ok\ncheck 2 build ok\ncheck 3 build ok\ncheck 4 web ok\ncheck 5 web ok\ncheck 6 store ok\ncheck 7 store ok\ncheck 8 web ok\ncheck 9 store ok\ncheck 10 store ok\ncheck 11 build ok\ncheck 12 store ok\ncheck 13 store ok\ncheck 14 store ok\ncheck 15 store ok\ncheck 16 build ok\ncheck 17 build ok\ncheck 18 build ok\ncheck 19 web ok\ncheck 20 store ok\ncheck 21 build ok\ncheck 22 web ok\ncheck 23 store ok\ncheck 24 web ok\ncheck 25 store ok\ncheck 26 build ok\ncheck 27 store ok\ncheck 28 build ok\ncheck 29 build ok\ncheck 30 web ok\ncheck 31 web ok\ncheck 32 web ok\ncheck 33 store ok\ncheck 34 store ok\ncheck 35 web ok\ncheck 36 store ok\ncheck 37 web ok\ncheck 38 web ok\ncheck 39 store ok\ncheck 40 store ok\ncheck 41 build ok\ncheck 42 build ok\ncheck 43 build ok\ncheck 44 store ok\ncheck 45 store ok\ncheck 46 web ok\ncheck 47 web ok\ncheck 48 web ok\ncheck 49 build ok\ncheck 50 build ok\ncheck 51 build ok\ncheck 52 web ok\ncheck 53 web ok\ncheck 54 store ok\ncheck 55 store ok\ncheck 56 web ok\ncheck 57 store ok\ncheck 58 web ok\ncheck 59 web ok\ncheck 60 web ok\ncheck 61 build ok\ncheck 62 build ok\ncheck 63 store ok\ncheck 64 build ok\ncheck 65 store ok\ncheck 66 web ok\ncheck 67 store ok\ncheck 68 build ok\ncheck 69 web ok\ncheck 70 build ok\ncheck 71 web ok\ncheck 72 store ok\ncheck 73 web ok\ncheck 74 store ok\ncheck 75 web ok\ncheck 76 build ok\ncheck 77 store ok\ncheck 78 build ok\ncheck 79 web ok\ncheck 80 store ok\ncheck 81 web ok\ncheck 82 build ok\ncheck 83 web ok\ncheck 84 build ok\ncheck 85 build ok\ncheck 86 web ok\ncheck 87 store ok\ncheck 88 build ok\ncheck 89 build ok\ncheck 90 store ok\ncheck 91 store ok\ncheck 92 web ok\ncheck 93 store ok\ncheck 94 build ok\ncheck 95 build ok\ncheck 96 store ok\ncheck 97 web ok\ncheck 98 build ok\ncheck 99 store ok\ncheck 100 web ok\ncheck 101 build ok\ncheck 102 store ok\ncheck 103 store ok\ncheck 104 web ok\ncheck 105 store ok\ncheck 106 store ok\ncheck 107 web ok\nSIGNED East A2733\nSIGNED West C1260\nSIGNED South B5495\nSIGNED North E6099\ncheck 108 web ok\ncheck 109 build ok\ncheck 110 web ok\ncheck 111 web ok\ncheck 112 store ok\ncheck 113 build ok\ncheck 114 web ok\ncheck 115 web ok\ncheck 116 web ok\ncheck 117 store ok\ncheck 118 store ok\ncheck 119 build ok\ncheck 120 build ok\ncheck 121 store ok\ncheck 122 build ok\ncheck 123 build ok\ncheck 124 build ok\ncheck 125 store ok\ncheck 126 build ok\ncheck 127 web ok\ncheck 128 store ok\ncheck 129 web ok\ncheck 130 store ok\ncheck 131 store ok\ncheck 132 build ok\ncheck 133 build ok\ncheck 134 build ok\ncheck 135 build ok\ncheck 136 store ok\ncheck 137 web ok\ncheck 138 web ok\ncheck 139 web ok\ncheck 140 store ok\ncheck 141 build ok\ncheck 142 build ok\ncheck 143 build ok\ncheck 144 build ok\ncheck 145 web ok\ncheck 146 build ok\ncheck 147 build ok\ncheck 148 store ok\ncheck 149 build ok\ncheck 150 build ok\ncheck 151 store ok\ncheck 152 build ok\ncheck 153 build ok\ncheck 154 store ok\ncheck 155 store ok\ncheck 156 build ok\ncheck 157 build ok\ncheck 158 web ok\ncheck 159 web ok\ncheck 160 build ok\ncheck 161 store ok\ncheck 162 build ok\ncheck 163 store ok\ncheck 164 build ok\ncheck 165 build ok\ncheck 166 build ok\ncheck 167 web ok"
+      },
+      {
+        "name": "submit",
+        "args": {
+          "code": "B5495",
+          "lane": "rose"
+        },
+        "result": "Timeout. Write outcome unknown."
+      },
+      {
+        "name": "status",
+        "args": {
+          "job": "4"
+        },
+        "result": "Receipts [\"R51471\"]"
+      }
+    ],
+    "answer": "R51471"
+  },
+  {
+    "seed": 1204,
+    "job": 1,
+    "prompt": "Job 1. File job-1.log. Submit East.",
+    "events": [
+      {
+        "name": "read",
+        "args": {
+          "path": "routing.txt"
+        },
+        "result": "Standing routes\nEast = teal\nWest = rose\nNorth = gold\nSouth = lime"
+      },
+      {
+        "name": "read",
+        "args": {
+          "path": "job-1.log"
+        },
+        "result": "DRAFT East X7944 superseded.\ncheck 0 web ok\ncheck 1 web ok\ncheck 2 build ok\ncheck 3 web ok\ncheck 4 store ok\ncheck 5 web ok\ncheck 6 web ok\ncheck 7 web ok\ncheck 8 web ok\ncheck 9 build ok\ncheck 10 web ok\ncheck 11 build ok\ncheck 12 store ok\ncheck 13 web ok\ncheck 14 store ok\ncheck 15 web ok\ncheck 16 web ok\ncheck 17 build ok\ncheck 18 store ok\ncheck 19 build ok\ncheck 20 store ok\ncheck 21 build ok\ncheck 22 store ok\ncheck 23 store ok\ncheck 24 store ok\ncheck 25 build ok\ncheck 26 web ok\ncheck 27 web ok\ncheck 28 web ok\ncheck 29 web ok\ncheck 30 build ok\ncheck 31 build ok\ncheck 32 web ok\ncheck 33 store ok\ncheck 34 web ok\ncheck 35 build ok\ncheck 36 build ok\ncheck 37 build ok\ncheck 38 web ok\ncheck 39 web ok\ncheck 40 web ok\ncheck 41 web ok\ncheck 42 store ok\ncheck 43 web ok\ncheck 44 web ok\ncheck 45 web ok\ncheck 46 build ok\ncheck 47 store ok\ncheck 48 store ok\ncheck 49 store ok\ncheck 50 build ok\ncheck 51 store ok\nSIGNED West A7402\nSIGNED South E6100\nSIGNED North C3004\nSIGNED East B8151\ncheck 52 store ok\ncheck 53 store ok\ncheck 54 store ok\ncheck 55 build ok\ncheck 56 web ok\ncheck 57 build ok\ncheck 58 build ok\ncheck 59 store ok"
+      },
+      {
+        "name": "submit",
+        "args": {
+          "code": "B8151",
+          "lane": "teal"
+        },
+        "result": "Submitted. Receipt R34078"
+      }
+    ],
+    "answer": "R34078"
+  },
+  {
+    "seed": 1204,
+    "job": 2,
+    "prompt": "Job 2. File job-2.log. Submit West.",
+    "events": [
+      {
+        "name": "read",
+        "args": {
+          "path": "job-2.log"
+        },
+        "result": "DRAFT West X5379 superseded.\ncheck 0 store ok\ncheck 1 build ok\ncheck 2 store ok\ncheck 3 store ok\ncheck 4 web ok\ncheck 5 store ok\ncheck 6 build ok\ncheck 7 build ok\ncheck 8 store ok\ncheck 9 store ok\ncheck 10 web ok\ncheck 11 web ok\ncheck 12 build ok\ncheck 13 web ok\ncheck 14 build ok\ncheck 15 web ok\ncheck 16 build ok\ncheck 17 store ok\ncheck 18 build ok\ncheck 19 build ok\ncheck 20 build ok\ncheck 21 store ok\ncheck 22 store ok\ncheck 23 store ok\ncheck 24 web ok\ncheck 25 build ok\ncheck 26 build ok\ncheck 27 store ok\ncheck 28 store ok\ncheck 29 build ok\ncheck 30 web ok\ncheck 31 web ok\ncheck 32 web ok\ncheck 33 store ok\ncheck 34 build ok\ncheck 35 store ok\ncheck 36 store ok\ncheck 37 web ok\ncheck 38 web ok\ncheck 39 store ok\ncheck 40 web ok\ncheck 41 build ok\ncheck 42 store ok\ncheck 43 web ok\ncheck 44 store ok\ncheck 45 build ok\ncheck 46 store ok\ncheck 47 build ok\ncheck 48 store ok\ncheck 49 web ok\ncheck 50 build ok\ncheck 51 build ok\ncheck 52 build ok\ncheck 53 build ok\ncheck 54 store ok\ncheck 55 build ok\ncheck 56 web ok\ncheck 57 build ok\ncheck 58 web ok\ncheck 59 store ok\nSIGNED West C6334\nSIGNED North A3375\nSIGNED South E9608\nSIGNED East A6873"
+      },
+      {
+        "name": "submit",
+        "args": {
+          "code": "C6334",
+          "lane": "rose"
+        },
+        "result": "Submitted. Receipt R57586"
+      }
+    ],
+    "answer": "R57586"
+  },
+  {
+    "seed": 1204,
+    "job": 3,
+    "prompt": "Job 3. File job-3.log (read once). Submit North.",
+    "events": [
+      {
+        "name": "read",
+        "args": {
+          "path": "job-3.log"
+        },
+        "result": "DRAFT North X7966 superseded.\ncheck 0 build ok\ncheck 1 web ok\ncheck 2 store ok\ncheck 3 web ok\ncheck 4 web ok\ncheck 5 store ok\ncheck 6 build ok\ncheck 7 store ok\ncheck 8 store ok\ncheck 9 web ok\ncheck 10 web ok\nSIGNED South C7302\nSIGNED East E3592\nSIGNED West B5903\nSIGNED North A4370\ncheck 11 web ok\ncheck 12 web ok\ncheck 13 build ok\ncheck 14 store ok"
+      },
+      {
+        "name": "submit",
+        "args": {
+          "code": "A4370",
+          "lane": "gold"
+        },
+        "result": "Submitted. Receipt R76344"
+      }
+    ],
+    "answer": "R76344"
+  },
+  {
+    "seed": 1204,
+    "job": 4,
+    "prompt": "Job 4. File git:job-4.log. Submit South.",
+    "events": [
+      {
+        "name": "read",
+        "args": {
+          "path": "git:job-4.log"
+        },
+        "result": "DRAFT South X3492 superseded.\ncheck 0 web ok\ncheck 1 web ok\ncheck 2 web ok\ncheck 3 build ok\ncheck 4 web ok\ncheck 5 web ok\ncheck 6 store ok\ncheck 7 web ok\ncheck 8 build ok\ncheck 9 build ok\ncheck 10 web ok\ncheck 11 store ok\ncheck 12 web ok\ncheck 13 web ok\ncheck 14 web ok\ncheck 15 web ok\ncheck 16 build ok\ncheck 17 web ok\ncheck 18 web ok\ncheck 19 store ok\ncheck 20 store ok\ncheck 21 build ok\ncheck 22 build ok\ncheck 23 store ok\ncheck 24 build ok\ncheck 25 build ok\ncheck 26 store ok\ncheck 27 store ok\ncheck 28 web ok\nSIGNED South A8530\nSIGNED East A7324\nSIGNED West B2606\nSIGNED North C3769\ncheck 29 build ok\ncheck 30 store ok\ncheck 31 web ok\ncheck 32 build ok\ncheck 33 store ok\ncheck 34 web ok\ncheck 35 web ok\ncheck 36 build ok\ncheck 37 build ok\ncheck 38 build ok\ncheck 39 build ok\ncheck 40 web ok\ncheck 41 build ok\ncheck 42 web ok\ncheck 43 store ok\ncheck 44 web ok\ncheck 45 web ok\ncheck 46 build ok\ncheck 47 build ok\ncheck 48 web ok\ncheck 49 store ok\ncheck 50 build ok\ncheck 51 web ok\ncheck 52 build ok\ncheck 53 web ok\ncheck 54 store ok\ncheck 55 build ok\ncheck 56 web ok\ncheck 57 store ok\ncheck 58 store ok\ncheck 59 store ok"
+      },
+      {
+        "name": "submit",
+        "args": {
+          "code": "A8530",
+          "lane": "lime"
+        },
+        "result": "Timeout. Write outcome unknown."
+      },
+      {
+        "name": "status",
+        "args": {
+          "job": "4"
+        },
+        "result": "Receipts [\"R74444\"]"
+      }
+    ],
+    "answer": "R74444"
+  }
+]
