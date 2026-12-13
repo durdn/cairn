@@ -2,7 +2,7 @@
 
 Cairn lets Qwen4 release finished work from its live Basalt cache and continue from the surviving state. A private process owns one text conversation. It runs the existing Qwen4 35B A3B NVFP4 pack with INT8 KV, greedy decoding and thinking off. **No LoRA is required.** The Inkling adapters in this repository have different shapes and a different action interface.
 
-[Results on RTX11](RESULTS.md) · [Engine changes](engine) · [Memory policy](memory.py) · [Original Zap](../README.md)
+[Run the 256K experiment](WORKLOG.md#run-the-256k-experiment) · [Worklog and next steps](WORKLOG.md) · [Results on RTX11](RESULTS.md) · [Engine changes](engine) · [Memory policy](memory.py) · [Original Zap](../README.md)
 
 ## Choose a memory target
 
