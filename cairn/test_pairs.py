@@ -10,6 +10,7 @@ from unittest.mock import patch
 import pairs as p
 import pairs_report as report
 import pairs_verify as v
+from progress import snapshot
 from stalls import tool_stalls
 
 
@@ -198,6 +199,31 @@ class Study(unittest.TestCase):
         r = p.study(self.root, 3)
         self.assertEqual((r["completed"], r["next"]), (1, "S-1"))
         self.assertEqual(len(self.calls), 2)
+
+    def test_snapshot_rechecks_seals_and_leaves_partial_pair_unscored(self):
+        p.study(self.root, 1)
+        self.assertEqual(snapshot(self.root)["next_if_idle"], "S-1")
+        root = self.root / "pairs/S-1/B"
+        path = root / "worker/trace.jsonl"
+        jsonl(path, trace("confirm")[:-1])
+        with path.open("ab") as stream:
+            stream.write(b'{"event":')
+        session = root / "pi/sessions/live.jsonl"
+        jsonl(session, [dict(message=dict(role="assistant", content=[
+            dict(type="toolCall", id="1", name="bash", arguments={"command": "private text"})]))])
+        result = snapshot(self.root)
+        self.assertEqual(result["verified"], 1)
+        self.assertEqual(result["scores"]["B"]["passes"], 1)
+        arm = result["unscored"]["arms"]["B"]
+        self.assertEqual((arm["public_turns"], arm["retired"], arm["model_cuts"]), (2, 40000, 1))
+        self.assertNotIn("private text", json.dumps(result))
+        self.assertEqual(len(self.calls), 2)
+        self.assertFalse((root.parent / "verified.json").exists())
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            p.study(self.root)
+        (self.root / "pairs/S-0/A/run/artifacts/S-0.patch").write_bytes(b"xyz\n")
+        with self.assertRaisesRegex(ValueError, "changed evidence"):
+            snapshot(self.root)
 
     def test_isolation_and_command(self):
         a = self.root / "a"

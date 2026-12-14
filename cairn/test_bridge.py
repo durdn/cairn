@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import Mock
 
 from bridge import Bridge, disposable
-from boundary import reconstruct
+from boundary import check_receipts, prefill, reconstruct
 import desk_protocol as desk
 from engine import Engine, low_reply
 from gate import exercise, TOOLS
@@ -29,7 +29,7 @@ class Script:
         self.replies, self.codec = iter(replies), c
         self.turns, self.edits, self.inputs = [], [], []
 
-    def append(self, ids, cap, on_token):
+    def append(self, ids, cap, on_token=None):
         self.inputs.append(ids)
         result = self.codec.tok.encode(next(self.replies) + "<|im_end|>", parse_special=True)[:cap]
         if on_token:
@@ -186,8 +186,31 @@ class Protocol(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "evidence"):
                 reconstruct(root, 2, c)
 
+    def test_prefill_stops_at_each_recorded_cut(self):
+        engine = Script(self.c, ["ignored", "ignored"])
+        prefill(engine, [([5]*24, [[4, 12]], dict(before=24, after=16)),
+                         ([6]*8, [[8, 12]], dict(before=24, after=20))])
+        self.assertEqual(engine.live, 20)
+        self.assertEqual([t["reused"] for t in engine.turns], [0, 16])
+        self.assertEqual([t["generated"] for t in engine.turns], [1, 1])
+        self.assertEqual(engine.inputs[1], [6]*8)
+        with self.assertRaises(ValueError):
+            prefill(Script(self.c, ["ignored"]), [([7]*8, [[4, 8]], dict(before=12, after=8))])
+
 
 class Retention(unittest.TestCase):
+    def test_check_saved_edit_chain(self):
+        chunks = [dict(read=24, spans=[[4, 12]], after=16)]
+        history = dict(turns=[dict(read=24, reused=0, generated=1, live=24)],
+                       edits=[dict(before=24, after=16, spans=[[4, 12]])])
+        turn = dict(reused=16, read=8, generated=2, live=25)
+        check_receipts(chunks, history, 24, turn)
+        with self.assertRaises(ValueError):
+            check_receipts(chunks, history, 24, dict(turn, reused=12, read=12))
+        history["edits"][0]["spans"] = [[8, 16]]
+        with self.assertRaises(ValueError):
+            check_receipts(chunks, history, 24, turn)
+
     def test_pipe_closed_after_cancellation(self):
         engine = Engine.__new__(Engine)
         engine.process = Mock()

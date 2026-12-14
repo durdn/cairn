@@ -23,7 +23,7 @@ The [ledger](memory.py) enforces hard protections. The policy may choose among e
 
 For each real edit, log the chosen and protected ranges, initiator, revision, tokens before and after, mapped bytes, latency and the next append's reused length. Reconcile the removed ranges with the length change and require exact reuse of the surviving prefix. Send only fresh IDs. A reset, transcript summary or full replay cannot count as a successful edit. Qwen's recurrent state can retain earlier influences after KV rows move. This test establishes selective KV removal and its behavioral effects, with no claim of erasing all traces of a fact.
 
-## Why the desk comes first
+## What the long desk exposed
 
 The [660-job run](INTERIM.md#where-the-long-session-broke-down) used one uninterrupted session per arm. Full history scored 547/660 before filling the 262,144-token window. Zap answered through 660 but scored 482/660, with a peak of 41,658 live tokens. **Zero of 654 inline offers were accepted.** All 12 edits came from the host, releasing 235,112 tokens. This run demonstrated host-driven editing. It leaves the model's ability to choose useful releases unproven.
 
@@ -37,6 +37,8 @@ An offer period starts on a turn with an inline release request immediately afte
 | 486 | 1 | 32,827 | Immediately returned job 476's `R77357`. The loop persisted through 660. |
 
 No edit occurred on those four turns. The 175 distinct primary requests from 486 onward each received the same answer with zero tool calls. The preceding cut was at 454. Another cut at 571 ended the offers, yet all 90 remaining jobs still failed. The timing implicates the inline prompt as a possible trigger. Earlier edits, accumulated context and repeated answers remain plausible contributors. **Test onset and persistence separately.**
+
+The [next-action comparison at 486](STALLS.md#what-changed-the-first-action-on-ticket-486) reproduced the stale answer with the recorded edit history and original release offer. Both omitting the offer and replacing it with a neutral equal-length suffix restored the read. A cold prefill of the surviving prefix produced a read in all three conditions. Prioritize a separate private decision and a silent host-only comparison when the desk resumes. Recovery after the loop starts remains untested.
 
 A second failure concerns retrieval. Zap answered 20/66 archive probes correctly and returned `UNKNOWN` on the other 46. It made zero archive audit reads. Full history also made zero such reads and scored 52/54 attempted. Zap got 97/97 one-time probes right when it had opened the source, but missed 34 sources entirely. Test the ability to reopen recoverable material and the ability to retain irreplaceable material separately.
 

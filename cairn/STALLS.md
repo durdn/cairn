@@ -76,6 +76,36 @@ exchange. Protect all pending work, including a timed-out submission awaiting
 status. Check both retention of the correct route and rejection of stale
 answers. A new hint or a status reminder belongs in a separate treatment.
 
+## What changed the first action on ticket 486
+
+**Only the original release request after replaying the 11 earlier cuts
+produced the old receipt.** Replacing just that request with an equal-length
+neutral suffix restored the read. The shorter prompt also restored it.
+Feeding the surviving tokens to a cold engine failed to reproduce the bug.
+
+| How the engine reached ticket 486 | Original offer · 32,817 | Offer omitted · 32,787 | Neutral suffix · 32,817 |
+|---|---|---|---|
+| Surviving tokens in one append | Read job-486.log | Read job-486.log | Read job-486.log |
+| Saved exchanges with 11 actual KV edits | Answer R77357 from job 476 | Read job-486.log | Read job-486.log |
+
+Each cell is one next action in a fresh engine. All six used identical
+engine binaries and arguments, greedy seed 42, recipe 1, thinking off and
+a 512-token cap. The three prompt hashes matched across rows. The edited
+runs each read 237,454 IDs through the last cut, retired 215,768 and reused
+21,686. The final append read another 11,131 IDs or 11,101 without the offer.
+Every edit matched its planned ranges and before/after counts. No edit ran
+on the measured turn. No proposed action was dispatched.
+
+Changing the final offer was sufficient to change this prediction at the
+same length and with the same earlier edits. The result supports keeping
+release decisions separate from the task. The rows also differ in exposure
+to discarded text, recurrent state, prefill boundaries and KV relocation.
+They cannot distinguish those effects or establish a defect in the KV
+implementation. This tests the **start** of the loop. It does not show
+whether removing the offer would recover an already stuck agent, prevent
+other failures or change the final score. The earlier Pi shell loops used
+a different protocol.
+
 ## Reproduce on the benchmark machine
 
 Run the sealed-pair and Git/SQLite checks in [RESUME.md](RESUME.md) first.
@@ -96,10 +126,25 @@ At 73, 326, 363, 399, 440 and 486 the original offer added 30 tokens. At 486
 the prompt had 32,817 tokens, or 32,787 without the offer. A neutral suffix
 brings the latter back to 32,817.
 
-For a separate GPU diagnostic, add `--out <fresh-directory> --gpu-released`.
-It makes one next-action prediction per variant in a fresh engine and executes
-no tool calls. The original variant must first reproduce the observed action
-to support a comparison. The retained text cannot reconstruct the original
-recurrent state or key requantization, and equal lengths cannot prove the
-historical token IDs were identical. Treat these as cold probes, never as
-live edits, recovered jobs or endurance scores.
+For a separate GPU diagnostic in an available window, add
+`--out <fresh-directory> --gpu-released`. The default supplies only the
+surviving prefix. Add `--prior-edits` to feed saved exchanges in chunks
+through each original cut. Each chunk produces one unused, uncommitted pick.
+The next append supplies only the fresh suffix after relocation. This mode
+stops if the original variant fails to reproduce. Both modes re-encode
+historical text. Matching lengths cannot prove identical historical IDs,
+and prefilling the saved answers differs from decoding them one by one.
+Keep probes out of the endurance results.
+
+The two external directories under `ca14-low-check` are `boundary486`
+and `edited486`. Each holds a plan, engine metadata and the action per
+variant. The edited runs also retain `prefill.json` with all 11 receipts.
+Rebuild both plans and check the recorded actions, engine hash, positions
+and edit receipts offline on RTX11 with the following commands. These
+checks rely on the saved action records. They perform no new decoding.
+
+```powershell
+$checks = 'C:\opt\local-llm\bench\ca14-low-check'
+& $py -B cairn/boundary.py $desk 486 --check "$checks\boundary486"
+& $py -B cairn/boundary.py $desk 486 --prior-edits --check "$checks\edited486"
+```

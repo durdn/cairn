@@ -51,7 +51,30 @@ three-medium-passes-per-arm gate. The [original 11 pairs](INTERIM.md)
 stay separate. The first launch of `eris-6306b30b` refused to load because
 available Windows commit fell below 44 GiB. There were zero model turns
 and zero patch bytes. The entire attempt was parked outside the scored
-directory. Both arms start fresh under the original frozen plan.
+directory. Both arms then started fresh under the original frozen plan.
+
+### First sealed pair · eris-6306b30b
+
+Both low runs finished and produced patches. Both patches failed on the
+original grade and independent regrade. The historical Pi 256K low profile
+and all six saved hosted profiles also failed this task.
+
+| Effort and policy | Seconds | Patch bytes | First successful Pi edit s | Peak live | KV edits | Repeated / completed shell results |
+|---|---:|---:|---:|---:|---:|---:|
+| Off, full | 600.141 | 0 | — | 87,200 | 0 | 259 / 289 |
+| Off, Zap | 600.156 | 0 | — | 89,240 | 1 | 296 / 320 |
+| Low, full | 333.033 | 8,972 | 185.823 | 44,547 | 0 | 0 / 34 |
+| Low, Zap | 424.010 | 8,072 | 176.686 | 54,663 | 0 | 0 / 37 |
+
+Both earlier runs timed out in [cycles](STALLS.md) of alternating calls.
+Neither low run repeated a shell call with identical returned content.
+The low Zap run crossed the soft target on public turn 9 but never had an
+eligible observation group. Its only recognized read shared a group with
+other calls that the policy could not classify as disposable. That prevented
+both private offers and fallback cuts, even beyond 40,960. Keep the pair
+in the study. It shows a behavioral difference across runs and supplies no
+evidence that eviction improved coding. One task cannot establish an effort
+effect. The next pair reverses order.
 
 ## Reproduce the direct-edit result
 

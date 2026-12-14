@@ -83,6 +83,17 @@ reproduction must bind the task, patch and probe log in `candidate-hang.json`.
 The original arm remains scored as a failure. Both arms must pass at least three medium tasks
 to extend from 18 to 27 pairs. Frontier tasks are excluded.
 
+## In-flight status
+
+From the current Zap checkout, `python -B cairn/progress.py $study`
+rechecks the sealed prefix against the patches, regrades, cleanup receipts
+and traces. It shows unfinished arms separately, with the time and size of
+the last completed public turn, write proposals, cuts, retired tokens and
+repeated tool results. The snapshot ignores an unterminated final JSONL
+record. It cannot confirm process liveness or authorize a resume. A missing
+or half-written seal during the handoff can require a second snapshot.
+Use the full report at a completed boundary.
+
 ## Offline reports
 
 ```powershell
@@ -92,7 +103,7 @@ python -B cairn/pairs.py report $study --check-runtime --markdown
 python -B cairn/stalls.py pairs $study
 ```
 
-The last command checks the current checkout and all recorded runtime hashes
+The `--check-runtime` command checks the current checkout and all recorded runtime hashes
 without launching an arm. The JSON report preserves the original `revisions`
 and lists the exact `expected_runtime` for continuation. A local `verification.json`
 may pin a reviewed Zap commit and hashes for `pairs.py` and `pairs_verify.py`

@@ -16,9 +16,26 @@
 
 ## Low-thinking Zebench
 
+**14 December · launch checkpoint.** The first [repository pair](LOW.md#first-sealed-pair--eris-6306b30b) verified at digest `4f59729afe74`. Both agents completed patches without the old shell loops. Each patch failed its grade and independent regrade. The direct-edit pass scored 3/8 after a verified checker correction. The [ticket 486 experiment](STALLS.md#what-changed-the-first-action-on-ticket-486) reproduced the stale receipt after 11 earlier KV edits only with the original inline offer. No new desk trial ran.
+
+The hidden scheduler started the remaining **17 small and medium pairs** at 11:56 CET with `harlan-2784d77d`, B first. The first model-approved cut retired 3,220 tokens and the next public append reused 33,142. This is a launch checkpoint. Check the process and current evidence again. The scheduler records its PID in `sm.pid`, arm starts and errors in `sm.log` and a final summary in `sm.json` on normal exit. Existing files can outlive a process. Do not start a second scheduler or overwrite logs.
+
+From the current Zap checkout these checks work during a run. The snapshot keeps an unfinished pair out of the verified totals. A partial trace alone cannot establish that the worker is still running.
+
+```powershell
+Set-Location "$HOME\dev\zap"
+$low = 'C:\opt\local-llm\bench\ca14-low'
+$scheduler = [int](Get-Content -LiteralPath "$low\sm.pid")
+Get-CimInstance Win32_Process -Filter "ProcessId=$scheduler" | Select-Object ProcessId,CreationDate,CommandLine
+Get-Content -LiteralPath "$low\sm.log" -Tail 4
+python -B cairn/progress.py $low
+```
+
+To pause at the next completed pair when requested, create `$low\pause-after-pair`. Allow both grades and cleanup to finish. Check for an interrupted attempt if the process has exited but a pair remains unscored. At 18 pairs verify digest `f65a601b0877`. Inspect the medium gate before scheduling any hard tasks.
+
 The new study pins Zap `47c02f5c3bc24aa8423fe5577aceb252cc719229`, the same Basalt binary as the off study, all 54 freshly validated repository controls and the `gate2` traces. Plan SHA-256 `9d044b064c3a558a3e34d1a1b704c643b929028608d1744ea16d34133c9c1431`. Every public turn allows 4,096 private reasoning tokens within 16,384 total. Arm A (`qwen4-off`) keeps history and **also uses low thinking**. B (`qwen4-zap`) asks privately about releases. Compaction, retry and DFlash are disabled. The two-dependency gate, write retry, cancellation and synthetic Pi read/write passed. B cut 52,240 to 596 and reused exactly 596.
 
-Use the detached sibling checkout for the low study. Inspect any running scheduler and its current arm first. A report refuses an in-progress pair. Do not run two schedulers, delete an attempt or re-freeze. The commands below are CPU only.
+Use the detached sibling checkout for the low study. Run the full report only at a completed boundary. It refuses an in-progress pair. Preserve every attempt and the existing freeze. The commands below are CPU only.
 
 ```powershell
 Set-Location "$HOME\dev\zap"

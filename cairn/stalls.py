@@ -57,7 +57,7 @@ def tool_stalls(entries, events):
     public = 0
     pressure = cut = None
     for e in events:
-        if e["event"] == "turn" and not e["private"]:
+        if e["event"] == "turn" and not e.get("private"):
             public += 1
         elif e["event"] == "pressure" and pressure is None:
             pressure = public + 1
