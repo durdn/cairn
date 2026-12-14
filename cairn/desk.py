@@ -118,9 +118,9 @@ def dispatch(world, audit, action):
     return None
 
 
-def run(engine, codec, out, mode, jobs, seed):
+def run(engine, codec, out, mode, jobs, seed, version=1):
     """Write a fresh trial and return unscored terminal metrics. No restart or shutdown."""
-    cfg = p.config(mode, jobs, seed)
+    cfg = p.config(mode, jobs, seed, version)
     if any(out.iterdir()):
         raise FileExistsError("Use a new empty directory for each arm")
     if engine.context != p.CONTEXT or engine.live or engine.rev or engine.turns or engine.edits:
@@ -179,11 +179,11 @@ def collect(engine, codec, cfg, world, stream):
             for step in range(1, p.STEPS + 1):
                 text = p.feedback(previous, result)
                 if step == 1:
-                    text = (text + "\n" if text else "") + request
+                    text = (text + "\n" if text else "") + p.remind(request, audit, cfg["version"])
                 base = len(codec.render("user", text))
                 prefix = len(ledger.pending) if ledger.blocks else len(chat.system)
                 offer, left = ledger.proposal(base + prefix) if ledger.mode == "confirm" else (None, None)
-                text = p.offered(text, offer, left)
+                text = p.offered(text, offer, left, cfg["version"])
                 read = prefix + (len(codec.render("user", text)) if offer else base)
                 event = dict(job=day, phase=phase, step=step, git=version, prompt=text,
                              base=base, read=read, offer=offer, start=monotonic()-started)

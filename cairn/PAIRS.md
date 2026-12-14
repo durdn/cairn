@@ -1,5 +1,8 @@
 # Cairn paired repository study
 
+For the existing 14 December run, use [the checkpoint instructions](RESUME.md).
+The freeze procedure below is only for a new study.
+
 [Experiment 1](RERAMP.md) uses sibling zebench at `8f429ff`, the [isolated Pi provider](PI.md)
 and one worker at a time. The commands below run from the Zap root on Windows.
 
@@ -52,8 +55,11 @@ or aw output limit requires independent cleanup evidence.
 
 Resume rechecks both arms of every completed pair. A partial task, altered evidence,
 unverified cleanup, missing receipt or grading discrepancy blocks progression. Preserve
-the entire directory for investigation. The runner never overwrites a failed attempt
-or continues halfway through a pair. Both arms must pass at least three medium tasks
+the entire directory for investigation. The runner never overwrites a failed attempt.
+One exception allows the second arm after a confirmed first-arm candidate hang.
+Both grades must time out with code 124 on a failing patch, and an independent
+reproduction must bind the task, patch and probe log in `candidate-hang.json`.
+The original arm remains scored as a failure. Both arms must pass at least three medium tasks
 to extend from 18 to 27 pairs. Frontier tasks are excluded.
 
 ## Offline reports
@@ -61,7 +67,15 @@ to extend from 18 to 27 pairs. Frontier tasks are excluded.
 ```powershell
 python -B cairn/pairs.py report $study > "$out/comparison.json"
 python -B cairn/pairs.py report $study --markdown > "$out/comparison.md"
+python -B cairn/pairs.py report $study --check-runtime --markdown
 ```
+
+The last command checks the current checkout and all recorded runtime hashes
+without launching an arm. The JSON report preserves the original `revisions`
+and lists the exact `expected_runtime` for continuation. A local `verification.json`
+may pin a reviewed Zap commit and hashes for `pairs.py` and `pairs_verify.py`
+with the plan SHA-256 and a reason. Keep the original plan, evidence and
+previous reviews. Every other source hash and all settings must still match.
 
 JSON includes per-attempt diagnostics and matched medians by historical Pi pressure.
 The Markdown summary lists flips and each task's termination. Timely passes exclude agent

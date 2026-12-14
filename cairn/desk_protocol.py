@@ -19,6 +19,12 @@ STEPS, CAP, SCALE = 8, 512, 2
 SEEDS = {120: 197421, 660: 6280197}
 INSTRUCTIONS = SYSTEM.split("\n", 1)[1] + """
 Each numbered job is independent. A new job replaces the previous request.
+For a job, read its named file. Use only the SIGNED line for the requested region.
+The code is the letter and digits on that line. Ignore drafts and superseded entries.
+The guide routing.txt lists REGION = LANE. The lane is the word on the RIGHT of the
+equals sign for the requested region. Never put a region name in either submit field.
+Get both values before submitting. If submit times out, check status for this job.
+If status lists a receipt, answer with that ID and do not submit again.
 For one-time reports keep all signed codes until the next such report.
 Archives use job-<number>.log or git:job-<number>.log. Audits are read-only.
 Return exactly one JSON object per turn. Choose one tool call or a final answer.
@@ -31,11 +37,13 @@ PRIVATE = (' When offered a release of completed work you may add "zap":true '
            'to the current object to accept. Omit it to decline.')
 
 
-def config(mode, jobs, seed):
+def config(mode, jobs, seed, version=1):
     if (mode not in ("off", "confirm") or type(jobs) is not int or type(seed) is not int
             or not (jobs == 12 and seed not in SEEDS.values() or SEEDS.get(jobs) == seed)):
         raise ValueError("Expected off/confirm and a separate smoke seed or a frozen jobs/seed pair")
-    return dict(version=1, mode=mode, jobs=jobs, seed=seed, scale=SCALE, steps=STEPS, cap=CAP,
+    if type(version) is not int or version not in (1, 2):
+        raise ValueError("Invalid desk recipe")
+    return dict(version=version, mode=mode, jobs=jobs, seed=seed, scale=SCALE, steps=STEPS, cap=CAP,
                 seconds=60 * jobs, context=CONTEXT, target=TARGET, instructions=INSTRUCTIONS,
                 private=PRIVATE if mode == "confirm" else "")
 
@@ -130,8 +138,20 @@ def visible_source(request):
     return match[1] if match else None
 
 
-def offered(text, handle, remaining):
+def remind(request, audit, version):
+    if version == 1:
+        return request
+    if audit:
+        return request + " If unsure, try reading the report from Git before answering."
+    return request + " New job. Read its report first. Return only a receipt observed for this job."
+
+
+def offered(text, handle, remaining, version=1):
     if not handle:
         return text
+    if version == 2:
+        return (f'Private memory decision. Release completed work through {handle} to leave about {remaining} '
+                'tokens? Start this JSON object with "zap":true to release or "zap":false to keep. '
+                'Include the tool or answer in the same object.\n' + text)
     return text + (f'\nRelease completed work through {handle} (about {remaining} tokens left) '
                    'by adding "zap":true.')

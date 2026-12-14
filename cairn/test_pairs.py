@@ -108,6 +108,53 @@ class Study(unittest.TestCase):
         with self.assertRaises(ValueError):
             p.controls_ok(controls, self.tasks)
 
+    def test_resume_pins_only_reviewed_verifier_and_checkout(self):
+        path = self.root / "plan.json"
+        plan = v.read(path)
+        plan["revisions"].update(zap="1" * 40, files={"worker.py": "a" * 64, "pairs.py": "b" * 64})
+        path.write_text(json.dumps(plan))
+        pin = v.sha(path.read_bytes())
+        (self.root / "plan.sha256").write_text(json.dumps(pin))
+        review = dict(plan=pin, reason="review", resume_zap="2" * 40, files={"pairs.py": "c" * 64})
+        amendment = self.root / "verification.json"
+        p.save(amendment, review)
+        rev = dict(engine="hash", zap=review["resume_zap"], files={"worker.py": "a" * 64, **review["files"]})
+        with patch.object(p, "fingerprint", return_value=rev):
+            report = p.study(self.root, check_runtime=True)
+            self.assertEqual(report["revisions"], plan["revisions"])
+            self.assertEqual(report["expected_runtime"], rev)
+            rev["zap"] = "3" * 40
+            with self.assertRaises(ValueError):
+                p.study(self.root, 1)
+        self.assertEqual(self.calls, [])
+        for change in (dict(plan="wrong"), dict(files={"worker.py": "e" * 64}), dict(resume_zap="HEAD")):
+            amendment.write_text(json.dumps({**review, **change}))
+            with self.assertRaises(ValueError):
+                p.study(self.root)
+
+    def test_confirmed_candidate_hang(self):
+        task = self.tasks[0]
+        root = self.root / "pairs" / task["id"] / "A"
+        artifact(root, task, "A", passed=False, timeout=True)
+        for kind in ("run", "regrade"):
+            path = root / "run" / (kind + ".json")
+            data = v.read(path)
+            data["results"][0].update(returncode=124, timed_out=True, grade_timed_out=True)
+            path.write_text(json.dumps(data))
+        with self.assertRaises(ValueError):
+            p.study(self.root, 1)
+        (root / "probe.log").write_bytes(b"reproduced")
+        proof = dict(probe=v.sha(b"reproduced"), task=task["id"], patch=v.sha(b"abc\n"), cause="hang")
+        p.save(root / "candidate-hang.json", proof)
+        result = p.study(self.root, 1)
+        self.assertEqual(self.calls, [(task["id"], "B")])
+        a = result["attempts"][task["id"]]["A"]
+        self.assertTrue(a["grade_timeout"])
+        self.assertFalse(a["passed"])
+        (root / "probe.log").write_bytes(b"changed")
+        with self.assertRaises(ValueError):
+            p.study(self.root)
+
     def test_resume_and_recompute(self):
         r = p.study(self.root, 2)
         self.assertEqual((r["completed"], r["next"]), (2, "S-2"))

@@ -7,6 +7,14 @@ The worker puts this directory under its output as `desk`. A process restart
 requires a new directory and a fresh trial. Verify both shorter traces before
 starting the endurance pair.
 
+The initial study uses recipe 1. In a separate follow-up, `version=2` repeats
+a short instruction at the start of each job and audit in both arms. It puts
+the release decision before the current task in the confirmation arm and
+asks for an explicit true or false. The host still cannot supply missing facts,
+choose calls, reject a guessed answer or retry a failed write on the model's
+behalf. Compare only trials with matching recipes. The verifier checks the
+prompts against the recorded version and rejects mixed pairs.
+
 | Jobs per arm | Seed | Arm seconds | One-time probes | Archive probes |
 | ---: | ---: | ---: | ---: | ---: |
 | 12 | 710413 (worker smoke) | 720 | 2 | 1 |

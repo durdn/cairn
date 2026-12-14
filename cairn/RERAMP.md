@@ -2,9 +2,9 @@
 
 13 December 2026 · [Worklog](WORKLOG.md) · [Engine and controls](README.md) · [Measured results](RESULTS.md)
 
-**For the next session after reset.** This is an experiment plan. No paired Cairn repository scores exist. The production Pi provider and Imagestream settings are unchanged.
+**14 December update.** [Resume the paused study here](RESUME.md). [Interim results](INTERIM.md) cover 11 verified pairs and the complete desk comparison. The original plan below predates the integrations and the runs.
 
-## Paste this after reset
+## Original planning prompt (superseded)
 
 > Resume from `C:\Users\durdn\dev\zap\cairn\RERAMP.md`. Determine whether releasing completed work helps Qwen4 solve more real repository tasks within the same time budget. Check for newer work first. Reuse zebench Track B and Zap's continuous release desk. Build the missing opt-in Pi connection in the Zap fork, verify the tool and cache boundaries, then run the paired study when the operator has released the GPU. Keep plain Pi, Imagestream and the parked frontier run untouched. Report patch wins, regressions, timeouts and the evidence that Zap actually ran.
 

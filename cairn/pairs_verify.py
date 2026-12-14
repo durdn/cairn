@@ -206,12 +206,26 @@ def verify_attempt(root, task, arm, engine):
         row, = data["results"]
         require(row["task_id"] == tid and row["track"] == "agentic" and row["tier"] == task["tier"]
                 and row["elapsed_s"] == rec["elapsed_s"], "wrong grade join")
-        check_grade(row)
         rows.append(row)
     original, again = rows
     timeout = rec["timed_out"]
-    require(type(timeout) is bool and original["agent_timed_out"] is original["timed_out"] is timeout
-            and original["grade_timed_out"] is False and again["timed_out"] is False
+    stalled = original["grade_timed_out"]
+    if stalled:
+        # A matching double timeout alone is insufficient. Require a separate
+        # reproduction on the saved patch, without the hidden checks.
+        require(stalled is True and patch_bytes and all(
+            r["timed_out"] is True and r["passed"] is False and r["returncode"] == 124
+            and not r.get("grader_error") and not r.get("error") for r in rows),
+            "inconsistent grade timeout")
+        proof = read(root / "candidate-hang.json")
+        require(proof["patch"] == sha(patch_bytes) and proof["probe"] == sha((root / "probe.log").read_bytes())
+                and proof["task"] == tid and proof["cause"], "unverified candidate hang")
+    else:
+        for row in rows:
+            check_grade(row)
+    require(type(timeout) is bool and original["agent_timed_out"] is timeout
+            and original["timed_out"] is (timeout or stalled)
+            and type(stalled) is bool and again["timed_out"] is stalled
             and original["agent_rc"] == rec["returncode"] and original["patch_bytes"] == len(patch_bytes)
             and original["passed"] == again["passed"], "inconsistent run, patch or regrade")
     limit = "native output exceeds its byte bound" in (rec.get("stderr") or "").lower()
@@ -236,6 +250,8 @@ def verify_attempt(root, task, arm, engine):
         reason = "agent_error"
     elif pi["stop"] == "length" or stats["finish"] == "length":
         reason = "generation_limit"
+    if stalled:
+        stats.update(grade_timeout=True, proof=proof)
     return dict(stats, **pi, passed=again["passed"], timeout=timeout, output_limit=limit,
                 seconds=duration(rec["elapsed_s"]), reason=reason, agent_rc=rec["returncode"],
                 patch_bytes=len(patch_bytes), patch_sha256=sha(patch_bytes),

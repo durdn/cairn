@@ -1,0 +1,73 @@
+# Resume Cairn from pair 12
+
+**Paused on RTX11 at 07:26 CET, 14 December 2026. GPU released.** No automatic restart. The operator requested ramp-down. [Results and recommendations](INTERIM.md) · [Original experiment plan](RERAMP.md) · [Paired runner](PAIRS.md) · [Continuous desk](DESK.md) · [Clients](PI.md)
+
+## Paste after reset
+
+> Resume from `C:\Users\durdn\dev\zap\cairn\RESUME.md`. Acknowledge the checkpoint before starting work. Read the interim results, check for newer work and verify the saved pairs offline. Wait for a new GPU window and check Rex and local GPU ownership before using it. Continue the existing ca14 schedule at its first unsealed pair with the frozen settings. At this checkpoint that is pair 12, imagestream-dafd6acd, B then A. Respect the medium gate. Keep production defaults and the seven frontier tasks untouched. Report patch wins, regressions, timeouts, throughput and evidence of real cuts. Treat any policy changes as separate experiments.
+
+## Where we stopped
+
+- **Zebench Track B** has 11 sealed pairs out of the first 18, digest `32dfcb210f78`. Both arms passed the same 2/11 patches, one before timeout. Both are 0/3 on medium. Seven medium pairs remain. The hard tier is conditional.
+- **Continuous desk** completed the planned comparison. Zap kept the cache small and answered through job 660. It returned 482 correct receipts. Full history returned 547 correct receipts before filling the context. Keep Cairn opt-in. The earlier synthetic 252/252 result did not predict agent reliability.
+- **Track A** has 20/20 valid controls. No new bounded model attempts ran. Saved historical comparisons used no new API calls.
+- **Shutdown** stopped the scheduler and its private Basalt engine. The worker and benchmark subprocesses exited. An exclusive bind and release of loopback port 8791 succeeded. GPU usage was 1,023 MiB and 4% immediately afterwards. This describes the checkpoint only.
+- **Pair 12** was interrupted by request about 294.56 seconds into B. It left an empty patch. A never started. The unscored directory is `$study\interrupted-20261214-0726-imagestream-dafd6acd`, with `INTERRUPTION.txt`. Preserve it outside `pairs`. Run both arms fresh. Never count the interruption as a failure or reuse that session.
+
+## First check, CPU only
+
+Use PowerShell 7 from RTX11. Read current working agreements in Zap, Imagestream and zebench. Inspect other worktrees and preserve unrelated edits. The untracked Imagestream file `ciao-encounter.txt` was already there.
+
+```powershell
+Set-Location "$HOME\dev\zap"
+$study = 'C:\opt\local-llm\bench\ca14'
+$out = 'C:\opt\local-llm\bench\cairn-agentic-20261214-0109'
+$py = 'C:\opt\local-llm\bench\qwen4-basalt-v0.7.1\serve-venv\Scripts\python.exe'
+$env:PATH = "C:\opt\local-llm\runtime\llama.cpp\current;$env:PATH"
+$env:PYTHONUTF8 = '1'
+git status -sb
+git -C ..\imagestream status -sb
+git -C ..\zebench status -sb
+Get-Content "$study\verification.json"
+& $py -B cairn/pairs.py report $study --check-runtime --markdown
+if ($LASTEXITCODE) { throw 'Investigate the saved evidence or runtime mismatch before running' }
+```
+
+This rechecks every sealed pair against receipts and the saved grade and regrade. Expect **paused · 11 · next imagestream-dafd6acd** unless newer work has advanced the study. Use `report $study --markdown` without `--check-runtime` to inspect evidence on a different revision. Never freeze over this directory, bypass a mismatch or edit a seal. If HEAD has moved, use the reviewed checkout and matching sibling revisions in an isolated workspace with the expected layout. Retain the original byte hashes, including line endings.
+
+| Provenance | Checkpoint |
+|---|---|
+| Zap | Plan `5bf47dc`, adapter and studies `685c024`, frozen generation `dca0a30727e54908feec3329532cf178c2bdea9c`. Read `resume_zap` from the external `verification.json` for the exact continuation commit. |
+| Plan SHA-256 | `7af34f9941c65bbc7a40120291e797d91c89f384128d4a094e5834f69bc7e46d` |
+| Engine | Zap engine changes `9ac83af`. `$HOME\dev\basalt-cairn\bin\basalt.exe` SHA-256 `b10f380a36196803006595f02f86b1e30c94194176ad92b048b2ea36de0510bd` |
+| Zebench | `8f429ff3b3b94f5768218671e48ade5983b59ede` |
+| Imagestream | CLI opt-in `c533583`, frozen checkout `99f11f93bdd5af12b95cc2acee8edcacc5f6cac9` |
+| Pi | `e022af5bdcbe7606afad8d89440d155b92964f2d`. The built Pi utilities, aw executable and launch script are hashed in `plan.json`. |
+
+The plan and its hash stay immutable. `verification-at-pause.json` records the grading amendment for the reproduced Go hang. `verification.json` pins the committed verifier and resume check. Only `pairs.py`, `pairs_verify.py` and the Zap commit differ from the original runtime pins. The generation sources, settings, schedule and completed attempts stay fixed.
+
+## Later, only with a new GPU window
+
+Check the active Rex tabs, `nvidia-smi`, lease 8791 and operator availability again. The earlier SeedVR2 session finished before this study. Do not displace other workloads. Run a single managed engine with hidden Windows children. If parallel help is needed, use `aw-agents`. Check the five-hour Claude allowance with `harlan` before delegating to Claude. The original helper tabs used Codex and have stopped.
+
+```powershell
+& $py -B -u cairn/pairs.py run $study --gpu-released --pairs 1
+if ($LASTEXITCODE) { throw 'Inspect the partial attempt, worker exit and lease' }
+& $py -B cairn/pairs.py report $study --check-runtime --markdown
+```
+
+Allow about 20 minutes plus grading per pair. After pair 12, use the same command with `--pairs 6` if time permits, or progress one pair at a time. Stop at a completed boundary. At 18 pairs expect digest `f65a601b0877`. Proceed to the nine hard pairs **only if both arms score at least 3/10 medium**. Otherwise publish 18. The 27-task digest is `decd6470abb0`. Keep frontier parked. Check for worker and engine exit and a free lease at handoff.
+
+## Evidence and follow-ups
+
+- `$study\plan.json`, `plan.sha256`, reviews and `pairs\<id>\verified.json` are the resumption state. Each arm has isolated Pi, worker, grading and cleanup evidence. Keep raw logs, transcripts, patches and hidden checks outside Git. `$out\interim.json` and `interim.md` preserve the 11-pair snapshot.
+- `$out` contains `controls.json`, `bounded-controls.json`, `gate3`, `live2`, `aw-check2`, `aw-timeout2` and `studio`. The earlier retries and initial ambiguous desk smoke remain for diagnosis.
+- The accepted desk recipe is **version 1**. The directory prefix `desk2` means the second prompt attempt. For each of 12, 120 and 660, use `$out\desk2-N-verified.json` and the two `desk2-N-{off,confirm}\desk` folders. To recheck the longest pair on CPU run `& $py -B cairn/desk_verify.py "$out\desk2-660-off\desk" "$out\desk2-660-confirm\desk"`. This regenerates a temporary Git and SQLite fixture.
+- Recipe 2 is separate and has CPU tests only. `desk.run(..., version=2)` exists. The pinned worker still selects recipe 1. Add an explicit opt-in after the frozen comparison, then run fresh matched 12, 120 and 660 trials with separate directories. Preserve the v1 traces.
+- Optional bounded baseline in a later GPU window uses `& $py -B cairn/bounded.py "$out\bounded" --controls "$out\bounded-controls.json"` with a fresh output directory. Three independent runs, 8,192 output cap, 2/4 medium gate per run. It measures cold generation without cache retirement.
+
+## Client status
+
+[Pi](PI.md) can opt into `pi --offline --no-session -e "$HOME\dev\zap\cairn\pi-cairn.ts" --model cairn/qwen4-zap --thinking off`. Select `cairn/qwen4-off` for full history. In Imagestream, `.\bin\is-pi.ps1 --llm cairn` enables text chat and lookup. It closes the session before a Studio or separate planning handoff. The next chat starts fresh. These commands can use the GPU. Keep them out of the offline preflight.
+
+The configured vision Director and client defaults are unchanged. Only synthetic text was used for the integration check. Do not inspect live project inputs, LoRAs or generated media. No model training or production rollout is pending automatically.

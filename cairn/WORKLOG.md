@@ -1,5 +1,17 @@
 # Cairn worklog and handoff
 
+## 14 December 2026 · Paused at pair 12
+
+[Resume here](RESUME.md) · [Results and recommendations](INTERIM.md) · [Pi and Imagestream](PI.md)
+
+The private Pi provider and Imagestream CLI handoff work on synthetic text.
+Both arms passed the same 2 of 11 repository tasks. Zap reached job 660
+with 482 correct receipts. Full history reached 547 with all 547 correct.
+The operator stopped the next pair and the GPU lease was released at 07:26 CET.
+The earlier build notes below describe the state before these integrations.
+
+## 13 December 2026 · First working build
+
 13 December 2026 · [First working build](https://github.com/durdn/zap/commit/9ac83afa192e0f1e1d5b26ff2e6df816184edb43) · [Results and graph](RESULTS.md) · [Build guide](README.md)
 
 **Ready today** — an isolated Qwen4 text benchmark on RTX11. The cache editor and Python session interface work. Pi and Imagestream still use their existing providers. No Qwen LoRA was trained, loaded or needed for these trials.

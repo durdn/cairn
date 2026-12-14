@@ -121,12 +121,19 @@ class DeskTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
 
-    def trial(self, mode, respond, size=1800):
+    def trial(self, mode, respond, size=1800, version=1):
         out = self.root / mode
         out.mkdir()
         codec = Codec(size)
-        desk.run(Synthetic(codec, respond), codec, out, mode, 12, 9331)
+        desk.run(Synthetic(codec, respond), codec, out, mode, 12, 9331, version)
         return out
+
+    def test_reminders_are_separate(self):
+        a = self.trial("off", Worker(False))
+        b = self.trial("confirm", Worker(True), version=2)
+        self.assertGreater(v.verify(b)["model_cuts"], 0)
+        with self.assertRaisesRegex(ValueError, "matching"):
+            v.verify(a, b)
 
     def test_pair(self):
         a = self.trial("off", Worker(False))

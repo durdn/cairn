@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import socket
 import subprocess
@@ -176,11 +177,32 @@ def medium(pairs):
     return {arm: sum(r[arm]["passed"] for r in pairs.values() if r["tier"] == "M") for arm in "AB"}
 
 
-def study(root, budget=0):
+def load_plan(root):
     plan_path = root / "plan.json"
-    require(read(root / "plan.sha256") == sha(plan_path.read_bytes()), "plan changed")
-    plan = read(plan_path)
-    tasks, rev = plan["schedule"], plan["revisions"]
+    raw = plan_path.read_bytes()
+    require(read(root / "plan.sha256") == sha(raw), "plan changed")
+    plan = json.loads(raw)
+    rev = plan["revisions"].copy()
+    amendment = root / "verification.json"
+    if amendment.exists():
+        review = read(amendment)
+        require(review["plan"] == sha(raw) and review["reason"]
+                and set(review) <= {"plan", "reason", "files", "resume_zap"}
+                and set(review["files"]) <= {"pairs_verify.py", "pairs.py"}
+                and all(re.fullmatch("[a-f0-9]{64}", s) for s in review["files"].values()),
+                "invalid grading review")
+        rev["files"] = {**rev["files"], **review["files"]}
+        if "resume_zap" in review:
+            require(re.fullmatch("[a-f0-9]{40}", review["resume_zap"]), "invalid resume revision")
+            rev["zap"] = review["resume_zap"]
+    return plan, rev
+
+
+def study(root, budget=0, check_runtime=False):
+    plan, rev = load_plan(root)
+    tasks = plan["schedule"]
+    if check_runtime:
+        require(SETTINGS == plan["settings"] and fingerprint() == rev, "frozen implementation changed")
     directory = root / "pairs"
     pending = {p.name for p in directory.iterdir()}
     pairs = {}
@@ -193,7 +215,20 @@ def study(root, budget=0):
         folder = directory / tid
         row = dict(order=task["order"], tier=task["tier"])
         seal = folder / "verified.json"
-        if tid in pending:
+        if tid in pending and not seal.exists() and budget and (folder / task["order"][0] / "candidate-hang.json").is_file():
+            # Finish the interrupted pair only after reproducing the first
+            # candidate's hang. Never generate the first arm again.
+            first, second = task["order"]
+            require(pending == {tid} and {p.name for p in folder.iterdir()} == {first},
+                    "unexpected attempts alongside reviewed hang")
+            row[first] = verify_attempt(folder / first, task, first, rev["engine"])
+            require(row[first].get("grade_timeout") and SETTINGS == plan["settings"]
+                    and fingerprint() == rev, "unverified interruption or changed implementation")
+            row[second] = attempt(folder / second, task, second, rev["engine"])
+            save(seal, row)
+            pending.remove(tid)
+            budget -= 1
+        elif tid in pending:
             pending.remove(tid)
             require(seal.is_file() and {p.name for p in folder.iterdir()} == {"A", "B", seal.name},
                     f"incomplete or unexpected attempt at {tid} after {len(pairs)} pairs, inspect before resume")
@@ -219,7 +254,8 @@ def study(root, budget=0):
     if status != "paused":
         require(cohort == (SMH if status == "complete" else SM), "incomplete cohort")
     return dict(status=status, completed=len(pairs), digest=cohort, next=next_id, medium=medium(pairs),
-                revisions=rev, settings=plan["settings"], **compare(pairs, plan["history"]))
+                revisions=plan["revisions"], expected_runtime=rev, settings=plan["settings"],
+                **compare(pairs, plan["history"]))
 
 
 def main():
@@ -234,11 +270,12 @@ def main():
     run.add_argument("--gpu-released", required=True, action="store_true")
     run.add_argument("--pairs", type=int, choices=range(1, 28), default=1)
     report.add_argument("--markdown", action="store_true")
+    report.add_argument("--check-runtime", action="store_true", help="also check the runtime before resuming")
     args = cli.parse_args()
     root = args.directory.resolve()
     if args.action == "freeze":
         freeze(root, args.controls, args.gate, args.reverse)
-    result = study(root, getattr(args, "pairs", 0))
+    result = study(root, getattr(args, "pairs", 0), getattr(args, "check_runtime", False))
     if args.action != "report":
         result = {k: result[k] for k in ("status", "completed", "next", "medium", "digest")}
     print(markdown(result) if getattr(args, "markdown", False) else json.dumps(result, indent=2))

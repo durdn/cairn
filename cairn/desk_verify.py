@@ -31,7 +31,8 @@ def number(n):
 
 class Cache:
     """Independent whole-task accounting. No Session, Ledger, engine or tokenizer."""
-    def __init__(self, mode, system):
+    def __init__(self, mode, system, version=1):
+        self.version = version
         check(type(system) is int and 0 < system < p.CONTEXT and system % 4 == 0, "system")
         self.confirm = mode == "confirm"
         self.prefix = system
@@ -77,7 +78,7 @@ class Cache:
         if self.confirm and size > p.TARGET:
             handle, remaining, self.spans = self.cut(size)
         same(event["offer"], handle, "release offer")
-        same(event["prompt"], p.offered(text, handle, remaining), "prompt")
+        same(event["prompt"], p.offered(text, handle, remaining, self.version), "prompt")
         if not handle:
             check(read == self.prefix + base, "input accounting")
 
@@ -160,11 +161,11 @@ class Replay:
 
         cfg = p.loads(verified("config.json"))
         self.mode, self.jobs, self.seed = cfg["mode"], cfg["jobs"], cfg["seed"]
-        same(cfg, p.config(self.mode, self.jobs, self.seed), "recipe")
+        same(cfg, p.config(self.mode, self.jobs, self.seed, cfg["version"]), "recipe")
         self.cfg = cfg
         self.rows = p.loads(verified("rows.json"))
         self.events = map(p.loads, verified("trace.jsonl").splitlines())
-        self.cache = Cache(self.mode, self.end["system"])
+        self.cache = Cache(self.mode, self.end["system"], cfg["version"])
         self.daily = [Counter() for _ in range(self.jobs)]
         self.elapsed = self.days = self.last = 0
         self.first_write = None
@@ -254,7 +255,7 @@ class Replay:
                 for step in range(1, p.STEPS + 1):
                     text = p.feedback(self.previous, self.result)
                     if step == 1:
-                        text = (text + "\n" if text else "") + request
+                        text = (text + "\n" if text else "") + p.remind(request, audit, self.cfg["version"])
                     exhausted = object()
                     event = next(self.events, exhausted)
                     e = self.end["pending"] if event is exhausted else event
@@ -335,7 +336,8 @@ def verify(out, other=None):
     if other is None:
         return a.summary()
     b = Replay(Path(other))
-    check((a.seed, a.jobs) == (b.seed, b.jobs) and a.mode != b.mode, "expected matching off/confirm pair")
+    check((a.seed, a.jobs, a.cfg["version"]) == (b.seed, b.jobs, b.cfg["version"]) and a.mode != b.mode,
+          "expected matching off/confirm pair")
     n = min(a.days, b.days)
     return dict(common_days=n, common={r.mode: r.scores(n) for r in (a, b)},
                 trials={r.mode: r.summary() for r in (a, b)})
