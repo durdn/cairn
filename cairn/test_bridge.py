@@ -10,6 +10,7 @@ from boundary import check_receipts, prefill, reconstruct
 import desk_protocol as desk
 from engine import Engine, low_reply
 from gate import exercise, TOOLS
+from loop_probe import next_action, Probe
 from pairs_verify import check_low, sha, trace_stats
 from stalls import WARNING
 from worker import Codec, RUNTIME, PACK
@@ -158,6 +159,18 @@ class Protocol(unittest.TestCase):
             self.assertNotIn(WARNING, json.dumps(messages))
             self.assertEqual(engine.rev, 6)
             self.assertEqual(bridge.ledger.live, engine.live)
+
+    def test_prefilled_warning_probe(self):
+        batches = [[dict(id=str(i), name="read", arguments=dict(path=str(min(i, 3))))] for i in range(7)]
+        results = {str(i): dict(content=[dict(type="text", text="same")], isError=False) for i in range(6)}
+        req = dict(system="tester", tools=TOOLS, messages=[dict(role="user", content="go")])
+        for guard in (True, False):
+            engine = Script(self.c, ["</think>ok"])
+            bridge = Probe(engine, self.c, "confirm", lambda *a, **k: None, effort="low", guard=guard)
+            reply = next_action(bridge, req, batches, results, True)
+            self.assertEqual(reply["content"], "ok")
+            self.assertEqual(len(engine.inputs), 1)
+            self.assertEqual(WARNING in self.c.tok.decode(engine.inputs[0]), guard)
 
     def test_control_token_text(self):
         bridge = Bridge(Script(self.c, []), self.c, "off", None)

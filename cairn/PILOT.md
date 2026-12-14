@@ -60,6 +60,11 @@ matching the corresponding calls on the first six turns. It checks lengths
 against the original receipts and compares input and output token hashes
 between the two new runs. No proposed call is executed. Omit
 `--gpu-released` from the probe command to verify the saved actions on CPU.
+If the generated history diverges, preserve the partial directory. For a
+separate cold test add `--prefill` and choose a new directory. This variant
+encodes the six public exchanges with empty reasoning blocks, checks both
+input hashes against the reconstructed prompts and scores only the next
+action. The original recurrent state and private reasoning are unavailable.
 
 ```powershell
 & $py -B cairn/gate.py "$checks/gate" --effort low --silent

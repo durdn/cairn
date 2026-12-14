@@ -3,12 +3,13 @@ import argparse
 import json
 from pathlib import Path
 import threading
+from types import SimpleNamespace
 
-from bridge import Bridge, digest
+from bridge import Bridge, Reply, digest
 from pairs import ENGINE, load_plan, save
 from pairs_verify import lines, read, require, sha, trace_stats
 from stalls import verified
-from worker import guard_children, local
+from worker import Codec, PACK, RUNTIME, guard_children, local
 
 
 TASK = "character-creation-e8ab850a"
@@ -54,8 +55,58 @@ class Probe(Bridge):
         return answer, message, turn
 
 
-def run(study, out, treatment):
-    binary, req, turns, calls, results = source(study)
+def public_prefix(bridge, req, calls, results):
+    """Alternative cold probe. Supply the visible exchanges with empty reasoning blocks."""
+    ids = bridge.aligned(bridge.encode([dict(role="system", content=req["system"])], req["tools"], first=True))
+    ids += bridge.aligned(bridge.encode(req["messages"]))
+    for i, batch in enumerate(calls[:6]):
+        bridge.calls = [dict(id=b["id"], type="function", function=dict(
+            name=b["name"], arguments=json.dumps(b["arguments"], ensure_ascii=False))) for b in batch]
+        ids += bridge.aligned(bridge.encode([dict(role="assistant", content="", tool_calls=bridge.calls)]))
+        observations = []
+        for b in batch:
+            saved = results[b["id"]]
+            observations.append(dict(role="tool", tool_call_id=b["id"], content=content(saved),
+                                     observation=[saved["isError"], saved["content"]]))
+        ids += bridge.aligned(bridge.encode(observations))
+        warning = bridge.warning(observations, [])
+        require(bool(warning) == (bool(bridge.guard) and i == 5), "unexpected fixture trigger")
+    return ids, warning
+
+
+def prediction(trace, actions, batch, text):
+    expected = [(b["name"], b["arguments"]) for b in batch]
+    repeats = [a == expected[0] for a in actions]
+    trace("prediction", original_batch=actions == expected, repeats=sum(repeats),
+          other_calls=[a[0] for a, repeated in zip(actions, repeats) if not repeated], has_text=bool(text))
+
+
+def next_action(bridge, req, calls, results, prefill):
+    if prefill:
+        prefix, notice = public_prefix(bridge, req, calls, results)
+        parser = Reply(bridge.codec, req["tools"], lambda _: None)
+        _, reply, _ = bridge.append(prefix + notice + bridge.gen, 16384, False, parser)
+        return reply
+    for i, batch in enumerate(calls[:6]):
+        reply = bridge.receive(req, lambda _: None)["message"]
+        actual = reply.get("tool_calls", [])
+        require(actions(reply) == [(b["name"], b["arguments"]) for b in batch] and not reply["content"],
+                f"diverged before turn 7 at turn {i+1}")
+        req["messages"].append(reply)
+        for call, old in zip(actual, batch, strict=True):
+            saved = results[old["id"]]
+            req["messages"].append(dict(role="tool", tool_call_id=call["id"], content=content(saved),
+                                        observation=[saved["isError"], saved["content"]]))
+    return bridge.receive(req, lambda _: None)["message"]
+
+
+def actions(reply):
+    return [(c["function"]["name"], json.loads(c["function"]["arguments"]))
+            for c in reply.get("tool_calls", [])]
+
+
+def run(study, out, treatment, prefill=False):
+    binary, req, _, calls, results = source(study)
     require(binary == sha(ENGINE.read_bytes()), "different engine")
     out.mkdir(parents=True)
     with (out / "trace.jsonl").open("x", encoding="utf-8") as file:
@@ -64,39 +115,36 @@ def run(study, out, treatment):
 
         with local("confirm", out, threading.Event(), trace, effort="low", pilot=treatment) as (engine, codec):
             bridge = Probe(engine, codec, "confirm", trace, effort="low", guard=treatment == "guard")
-            for i, batch in enumerate(calls):
-                reply = bridge.receive(req, lambda _: None)["message"]
-                actual = reply.get("tool_calls", [])
-                actions = [(c["function"]["name"], json.loads(c["function"]["arguments"])) for c in actual]
-                same = actions == [(b["name"], b["arguments"]) for b in batch]
-                if i == 6:
-                    repeats = [a == (batch[0]["name"], batch[0]["arguments"]) for a in actions]
-                    trace("prediction", original_batch=same, repeats=sum(repeats),
-                          other_calls=[a[0] for a, repeated in zip(actions, repeats) if not repeated],
-                          has_text=bool(reply["content"]))
-                    break
-                require(same and not reply["content"], f"diverged before turn 7 at turn {i+1}")
-                req["messages"].append(reply)
-                for call, old in zip(actual, batch, strict=True):
-                    saved = results[old["id"]]
-                    req["messages"].append(dict(role="tool", tool_call_id=call["id"], content=content(saved),
-                                                observation=[saved["isError"], saved["content"]]))
+            reply = next_action(bridge, req, calls, results, prefill)
+            prediction(trace, actions(reply), calls[6], reply["content"])
         require(engine.process.poll() is not None, "engine still running")
         trace("close", reason="normal")
 
 
-def check(study, out):
-    binary, _, original, _, _ = source(study)
+def check(study, out, prefill=False):
+    binary, req, original, calls, results = source(study)
     prefixes, report = [], {}
+    if prefill:
+        codec = Codec(RUNTIME, PACK)
     for treatment in ("confirm", "guard"):
         events = list(lines(out / treatment / "trace.jsonl"))
         trace_stats([e for e in events if e["event"] not in ("tokens", "prediction")],
                     "confirm", binary, False, "low", pilot=treatment)
         turns = [e for e in events if e["event"] == "turn"]
         tokens = [e for e in events if e["event"] == "tokens"]
-        require(len(tokens) == len(turns) == 7 and all(not e["private"] for e in turns), "wrong probe length")
-        prefixes.append(tokens[:6])
-        for a, b in zip(turns[:6], original[:6]):
+        require(len(tokens) == len(turns) == (1 if prefill else 7)
+                and all(not e["private"] for e in turns), "wrong probe length")
+        if prefill:
+            bridge = Bridge(SimpleNamespace(context=262144), codec, "confirm",
+                            lambda *a, **k: None, effort="low", guard=treatment == "guard")
+            prefix, notice = public_prefix(bridge, req, calls, results)
+            require(tokens[0]["prompt"] == digest(prefix + notice + bridge.gen), "wrong prefilled prompt")
+            prefixes.append(digest(prefix))
+            base_length = len(prefix) + len(bridge.gen)
+        else:
+            prefixes.append(tokens[:6])
+            base_length = original[-1]["read"]
+        for a, b in zip(turns[:-1], original[:6]):
             require(all(a[k] == b[k] for k in ("read", "reused", "reasoning", "generated", "live")),
                     "first six receipts differ from the original")
         extra = 0
@@ -106,7 +154,7 @@ def check(study, out):
             require(warning["period"] == 1 and events.index(warning) == events.index(turns[-1])-1,
                     "wrong warning boundary")
             extra = warning["tokens"]
-        require(len(warnings) == int(treatment == "guard") and turns[-1]["read"] == original[-1]["read"] + extra,
+        require(len(warnings) == int(treatment == "guard") and turns[-1]["read"] == base_length + extra,
                 "wrong final suffix")
         action, = [e for e in events if e["event"] == "prediction"]
         report[treatment] = dict(action, extra=extra, reasoning=turns[-1]["reasoning"])
@@ -119,13 +167,14 @@ if __name__ == "__main__":
     cli.add_argument("study", type=Path)
     cli.add_argument("out", type=Path)
     cli.add_argument("--gpu-released", action="store_true")
+    cli.add_argument("--prefill", action="store_true", help="cold prompt with six public exchanges")
     args = cli.parse_args()
     if args.gpu_released:
         guard_children()
         args.out.mkdir(parents=True)
         for treatment in ("confirm", "guard"):
-            run(args.study, args.out / treatment, treatment)
-        save(args.out / "actions.json", check(args.study, args.out))
-    result = check(args.study, args.out)
+            run(args.study, args.out / treatment, args.prefill)
+        save(args.out / "actions.json", check(args.study, args.out, args.prefill))
+    result = check(args.study, args.out, args.prefill)
     require(read(args.out / "actions.json") == result, "actions changed")
     print(json.dumps(result, indent=2))
