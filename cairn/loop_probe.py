@@ -105,7 +105,8 @@ def actions(reply):
             for c in reply.get("tool_calls", [])]
 
 
-def run(study, out, treatment, prefill=False):
+def run(study, out, treatment, *, prefill):
+    require(treatment in ("guard", "confirm"), "unexpected probe treatment")
     binary, req, _, calls, results = source(study)
     require(binary == sha(ENGINE.read_bytes()), "different engine")
     out.mkdir(parents=True)
@@ -173,7 +174,7 @@ if __name__ == "__main__":
         guard_children()
         args.out.mkdir(parents=True)
         for treatment in ("confirm", "guard"):
-            run(args.study, args.out / treatment, args.prefill)
+            run(args.study, args.out / treatment, treatment, prefill=args.prefill)
         save(args.out / "actions.json", check(args.study, args.out, args.prefill))
     result = check(args.study, args.out, args.prefill)
     require(read(args.out / "actions.json") == result, "actions changed")
