@@ -36,11 +36,36 @@ results also count nonconsecutive repeats. An identical result can be useful,
 for example when checking work again. These diagnostics neither change the
 prompt nor retry a tool. No inference is needed to compute them.
 
-**Test next.** Compare first-cycle position, longest span, time to first patch
-and passes under matched low thinking. If either arm still loops, test a
-separate assisted condition that tells the agent when the same calls return
-the same observations. Never replay a command or a write. Keep that
-intervention outside the unassisted comparison.
+## Low thinking on the first medium task
+
+The first eight low-thinking pairs had no repeated shell results. That
+changed on pair 9, `character-creation-e8ab850a`. Full history had five
+repeated results but no cycle and produced a failing patch. Zap began a
+cycle on public turn 5, roughly 57 seconds after worker startup. That turn
+ended with 10,582 live tokens. The first pressure event preceded public
+turn 93. By then 90 identical search results had already arrived.
+
+The same search pipeline returned an identical 312-character successful
+result 227 times in a row. The [bridge classifier](bridge.py) excludes compound
+shell commands containing a pipe from automatic disposal. The only recognized
+read shared a group with unclassified calls. No group became eligible
+for release. Across 138 pressure events the worker issued no private
+offer and made no edit.
+It reached the 600-second limit without a write or a patch.
+Protection explains why this trace could grow. The cycle began long before
+pressure, so neither a private offer nor a KV edit started it.
+
+This differs from the [ticket 486 experiment](#what-changed-the-first-action-on-ticket-486).
+There the model produced a stale final answer instead of calling a tool.
+Here it kept using a tool without advancing the task. Fixing release prompt
+placement alone would miss this failure.
+
+**Test next.** Leave the frozen comparison unassisted. In a separate
+treatment detect three copies of the same call pattern and result. Tell
+the agent that the observation is unchanged and ask for a different action.
+Measure time to the next distinct call, first successful edit, patch grade
+and duplicate writes. Never replay a command or write automatically. Keep
+the stall detector separate from the decision to discard observations.
 
 ## A routing guide and a stale receipt shared the same ticket
 

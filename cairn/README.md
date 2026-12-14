@@ -1,7 +1,11 @@
 # Cairn
 
-**14 December · [Low-thinking Zebench](LOW.md) · [Selective memory plan](RERAMP.md) · [Resume on RTX11](RESUME.md) · [Earlier results](INTERIM.md)**
-The Pi and Imagestream text integrations are opt-in. See the [repetition investigation](STALLS.md) for the ticket and shell loops.
+**14 December · [Deployment decision](RESULTS.md) · [Low-thinking Zebench](LOW.md) · [Selective memory plan](RERAMP.md) · [Resume on RTX11](RESUME.md)**
+
+Zebench is paused after 9 of 18 planned pairs. Keep the existing provider
+as the default. The Pi and Imagestream text integrations remain opt-in.
+See the [repetition investigation](STALLS.md) for the ticket and shell loops
+and the [earlier results](INTERIM.md) for the thinking-off baseline.
 
 Cairn lets Qwen4 release finished work from its live Basalt cache and continue from the surviving state. A private process owns one text conversation. It runs the existing Qwen4 35B A3B NVFP4 pack with INT8 KV and greedy decoding. [Pi](PI.md) and cold Zebench edits support low thinking with 4,096 private tokens inside 16,384 total. The desk and synthetic tickets still use thinking off. **No LoRA is required.** The Inkling adapters in this repository have different shapes and a different action interface.
 

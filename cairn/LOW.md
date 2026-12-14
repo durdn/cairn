@@ -1,6 +1,10 @@
 # Low-thinking Zebench on RTX11
 
-14 December 2026 · [Resume](RESUME.md) · [Paired protocol](PAIRS.md) · [Repetition](STALLS.md)
+14 December 2026 · [Deployment decision](RESULTS.md) · [Resume](RESUME.md) · [Paired protocol](PAIRS.md) · [Repetition](STALLS.md)
+
+**Paused at 9/18 repository pairs (50%).** Both arms passed the same three tasks (33.3%). The direct-edit pass
+below is separate. The [eight small tasks](#all-eight-small-tasks) and
+[first medium task](#first-medium-task) account for all 18 graded attempts.
 
 ## Direct edits
 
@@ -53,6 +57,93 @@ available Windows commit fell below 44 GiB. There were zero model turns
 and zero patch bytes. The entire attempt was parked outside the scored
 directory. Both arms then started fresh under the original frozen plan.
 
+### All eight small tasks
+
+Both arms passed the **same three of eight** before timeout. On these IDs
+the earlier thinking-off runs passed the same two tasks in each arm, one at
+timeout. Both low runs added `ood-s-ts-cron`. Neither edited its cache on
+that task. Both low arms returned seven nonempty patches and neither entered
+a [repeated tool cycle](STALLS.md) on the small tasks.
+
+Each task ran once per arm with an independent regrade. A retains full
+history and B uses private confirmation with a host fallback. Both used low
+thinking with 4,096 private tokens inside 16,384 total per public response.
+Each had 600 seconds including engine load. Order alternated. The grading
+comparison includes patches recovered at timeout. Times below are seconds.
+The peak columns count live tokens. B cuts show model approvals plus host
+interventions.
+
+| Small task | Order | A result | B result | A peak | B peak | B cuts | B tokens retired |
+|---|---|---|---|---:|---:|---:|---:|
+| eris-6306b30b | AB | Fail 333.0 | Fail 424.0 | 44,547 | 54,663 | 0 | 0 |
+| harlan-2784d77d | BA | Timeout 600.2 | Timeout 600.2 | 51,594 | 55,828 | 2 + 1 | 8,384 |
+| ood-s-go-ndjson | AB | Fail 410.9 | Fail 470.9 | 41,084 | 37,832 | 3 + 0 | 13,244 |
+| ood-s-ts-cron | BA | **Pass 226.3** | **Pass 237.5** | 24,358 | 24,038 | 0 | 0 |
+| zb-accounting-9df58f8 | AB | Fail 137.1 | Fail 248.8 | 15,472 | 30,853 | 0 | 0 |
+| zb-imagestream-ea0b9b8 | BA | Timeout 600.2 | No answer 553.5 | 73,852 | 73,989 | 0 | 0 |
+| zb-mm-595d57f | AB | **Pass 253.4** | **Pass 227.3** | 18,202 | 26,018 | 0 | 0 |
+| zb-qual-41f4822 | BA | **Pass 303.1** | **Pass 406.0** | 37,933 | 33,970 | 3 + 0 | 38,288 |
+
+**Where editing worked.** On `zb-qual-41f4822` B made three approved cuts
+and still passed. The first cut took the live cache from 33,970 to 18,546
+tokens. The next append reused exactly 18,546. A also passed and finished
+about 103 seconds sooner. On `harlan-2784d77d` the host cut 46,646 to 42,026
+after a decline. Both attempts timed out. Cuts can shrink the current cache
+while later turns still drive the peak above target.
+
+**Where the agent failed.** On `zb-imagestream-ea0b9b8` the B worker closed
+normally. The aw wrapper reported no final answer and exited with code 1.
+The patch was empty. Count this as an agent error. Neither a timeout nor a
+tool cycle was recorded for B. It crossed the soft target nine times but
+never reached a private decision. Diagnose final-answer delivery separately
+from the cache policy.
+
+### First medium task
+
+On `character-creation-e8ab850a` A ran first. It timed out after 600.168 s
+with a 7,479-byte patch that failed both grades. It peaked at 86,003 live
+tokens. B timed out after 600.146 s with an empty patch. Its last
+recorded turn ended at 67,424 tokens. No KV edit took place.
+The [cycle diagnosis](STALLS.md#low-thinking-on-the-first-medium-task)
+explains why this task matters for rollout. Historical Pi and all six
+saved hosted profiles also failed this task.
+
+### Nine matched pairs
+
+Each of the 18 original grades matched its independent regrade, including
+the empty patches. The primary endpoint counts passing patches even at timeout.
+Three tasks passed in both arms and six failed in both. With no
+disagreements, the paired two-sided sign test gives p = 1.00.
+
+| Same nine tasks | Patches passed | Before timeout | Timeouts | Nonempty patches | Sessions with cycles | Repeated / completed shell results |
+|---|---:|---:|---:|---:|---:|---:|
+| Off, full | 2 | 1 | 7 | 4 | 4 | 1,095 / 1,537 |
+| Off, Zap | 2 | 1 | 7 | 4 | 5 | 2,008 / 2,201 |
+| Low, full | 3 | 3 | 3 | 8 | 0 | 5 / 164 |
+| Low, Zap | 3 | 3 | 2 | 7 | 1 | 226 / 398 |
+
+Repeated results count equal command arguments, output and error flag
+within a session. A cycle needs three consecutive copies of a pattern of
+one to eight calls. Off and low are different runs. Effort was not
+randomized. The frozen off study still contains 11 pairs. Only its first
+nine task IDs enter this table.
+
+Zap had a lower peak live token count on four of nine tasks. The median
+within-task time difference was +11.2 s (B minus A). Qwen approved eight
+edits and the host made one. Median edit latency
+was 15.699 ms. Edit latency excludes generation and tool time. Measured
+peaks use recorded turns. A timeout can cut short the last turn.
+
+Both arms scored 0/4 on tasks where historical Pi exceeded 65,536 tokens
+and 3/5 on the other tasks.
+No historical session in this subset exceeded 131,072 tokens.
+
+**Evidence.** Cohort digest `7961f1e88ba2`. In the external `ca14-low`
+directory, `paused-9/comparison.json` and `paused-9/comparison.md` record
+the matched analysis and saved historical profiles. `paused-9/stalls.json`
+records the cycle counts. Follow the [CPU checks](RESUME.md#low-thinking-zebench)
+to reverify. Raw tool calls, patches and grader logs remain outside Git.
+
 ### First sealed pair · eris-6306b30b
 
 Both low runs finished and produced patches. Both patches failed on the
@@ -74,7 +165,7 @@ other calls that the policy could not classify as disposable. That prevented
 both private offers and fallback cuts, even beyond 40,960. Keep the pair
 in the study. It shows a behavioral difference across runs and supplies no
 evidence that eviction improved coding. One task cannot establish an effort
-effect. The next pair reverses order.
+effect. The next pair reversed order.
 
 ## Reproduce the direct-edit result
 

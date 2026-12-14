@@ -4,11 +4,11 @@
 
 **Goal.** Keep one agent useful as work accumulates beyond a physical context window. Remove obsolete parts of its live attention key/value cache (KV), keep the evidence needed for unfinished work and let the agent retrieve recoverable details later. Success means correct actions and recall with a bounded working set. Count those alongside the memory saved.
 
-**Operator update.** Run low-thinking Zebench first. Leave the 660-job desk for later. Continue [diagnosing the stale answers](STALLS.md) from saved evidence. Preserve the 11 sealed thinking-off repository pairs as a baseline. Pair 12 is parked. Keep both [Pi and Imagestream](PI.md) opt-in and leave production defaults unchanged.
+**Operator update.** The [low-thinking Zebench study](LOW.md) is paused after 9/18 pairs. The operator reclaimed the GPU. Keep the pause in place until the next GPU window. The [deployment decision](RESULTS.md) keeps both [Pi and Imagestream](PI.md) opt-in. Investigate the [turn-5 search loop](STALLS.md#low-thinking-on-the-first-medium-task) separately from the stale ticket receipts. Preserve the 11 thinking-off pairs. Leave the interrupted thinking-off pair 12 and the next 660-job desk parked.
 
 ## Paste after reset
 
-> Resume from `C:\Users\durdn\dev\zap\cairn\RESUME.md`. Acknowledge before starting work. Check active jobs, Rex, the lease and GPU availability. Prioritize low-thinking Zebench and the repetition investigation. Preserve ca14 unchanged and defer the next 660-job desk.
+> Resume from `C:\Users\durdn\dev\zap\cairn\RESUME.md`. Acknowledge before starting work. Check active jobs, Rex, the lease and GPU availability. Keep the pair-9 pause in place until the operator releases the GPU again. Prioritize low-thinking Zebench and the repetition investigation. Preserve ca14 unchanged and defer the next 660-job desk.
 
 ## What the agent must learn to discard
 

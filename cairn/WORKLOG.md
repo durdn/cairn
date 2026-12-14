@@ -1,5 +1,51 @@
 # Cairn worklog and handoff
 
+## 14 December 2026 · Low-thinking Zebench
+
+[Results and deployment decision](RESULTS.md) · [Task scores](LOW.md) · [Repetition investigation](STALLS.md) · [Handoff](RESUME.md)
+
+- Restored low thinking in the isolated Qwen4 provider. The 4,096-token
+  private budget fits inside the 16,384-token response allowance. Added
+  accounting for forced closes, host cuts and the next append after each
+  edit. The live synthetic check retained both dependencies, cut 52,240
+  tokens to 596 and reused 596. Cancellation and single-write retry passed.
+- Validated 20 direct-edit controls and 54 repository controls. Graded the
+  eight cold edits. A missing Polars import in the server Python caused a
+  false failure. Both independent regrades of the unchanged Kraken answer
+  passed under the grading Python. Preserved the original 2/8 and the
+  verified 3/8 result.
+- Froze the separate `ca14-low` study at `47c02f5`. The first launch was
+  refused before inference because available Windows commit was below
+  44 GiB. Kept its empty attempt outside scoring. Started both sides fresh
+  at 11:35 CET. The first pair verified at 11:49.
+- Used six isolated next-action predictions on the saved ticket 486 history.
+  Only the original inline offer following the 11 prior edits reproduced
+  job 476's stale receipt. Both prompt controls restored the read. The
+  probes dispatched no tools. The long desk stayed parked.
+- Started the remaining small and medium schedule at 11:56. Added a
+  read-only [progress check](progress.py) and an offline
+  [receipt check](boundary.py) without changing the running checkout.
+  All 53 Python and 14 Pi tests passed. Strict TypeScript checking passed.
+  The original 11 thinking-off pairs verified at digest `32dfcb210f78`.
+- At 13:29 both arms had passed the same three of eight small tasks. At
+  13:41 the operator requested the GPU. Set `pause-after-pair` while the
+  second arm of pair 9 was active so its patch and independent regrade
+  could be preserved.
+- At 13:49 the scheduler stopped after pair 9. Both medium attempts timed
+  out. Zap repeated the same successful search 227 times, starting on turn 5
+  before any pressure. Across the nine pairs, full history and Zap passed
+  the same 3/9. Eight model approvals and one host edit retired 59,916
+  tokens. All nine next appends reused the expected prefix. Keep the
+  installed Pi default. Leave the 660-job rerun and training deferred.
+- Verified that the scheduler, workers and engine had exited. An exclusive
+  bind and release of loopback port 8791 succeeded at 13:49:41 CET. The
+  device then reported 2,043 MiB in use and 8% utilization. The marker
+  remains in place. Pair 10 never started. The CPU report checked the
+  pinned runtime, all 18 grade and regrade pairs, and each cleanup receipt.
+  The nine-pair digest is `7961f1e88ba2`. Saved the comparison and cycle
+  counts in `C:\opt\local-llm\bench\ca14-low\paused-9`. Resume with
+  `fxtty-abc231c6` only in a new GPU window.
+
 ## 14 December 2026 · Selective memory editing
 
 The [revised plan](RERAMP.md) prioritizes selective retention and retrieval.
@@ -69,7 +115,7 @@ python -B "$HOME\dev\zap\cairn\report.py" "C:\opt\local-llm\bench\cairn-20261213
 - **The host knew what to retain.** Without pinned evidence, the confirmation policy missed all three delayed probes whose original sources were gone. With pins alone it scored 62/62 and then filled the window before completing 72 turns. Pins plus the fallback completed 72/72. Real tool dependencies are harder to identify.
 - **Keep training separate from the cache mechanism.** The current pack uses its original weights. CUDA performs the edit. The model sees a prompt and can accept a proposed cut. The existing Inkling adapters target a different model and action interface. A future Qwen LoRA could teach better choices if matched agent runs show recurring policy mistakes. It would need Qwen-specific training examples and a held-out evaluation.
 
-## Integration status
+## Integration status on 13 December
 
 | Consumer | Current interface | Missing work |
 |---|---|---|
@@ -79,7 +125,7 @@ python -B "$HOME\dev\zap\cairn\report.py" "C:\opt\local-llm\bench\cairn-20261213
 
 Simply replacing the Basalt executable or changing the URL will not activate Cairn. Ordinary requests never enter its private session. Replaying a full transcript after a cut would bring retired material back. Cairn currently runs with thinking and speculative decoding off.
 
-## Next steps
+## Original next steps on 13 December
 
 1. **Build an opt-in Pi text provider first.** Keep the engine and session bridge in Zap. Start with one disposable benchmark session per task. Assign GPU lease ownership to one component. Keep the existing Pi provider and defaults intact. Handle shutdown, cancellation and diverging history by explicitly discarding stale state.
 2. **Test tool boundaries before real repository runs.** Use synthetic tool fixtures with two overlapping dependencies, out-of-order results, retries and a cancelled call. Preserve user instructions, unresolved calls and paired results. Verify that only completed eligible work can expire, that an append sends only fresh IDs and that private memory actions never appear as user-visible tools.
