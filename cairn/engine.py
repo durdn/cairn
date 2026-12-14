@@ -78,13 +78,15 @@ class Engine:
         if self.read("CAIRN") != ["CAIRN", "0", "0"]:
             raise RuntimeError("Expected new session")
 
-    def append(self, ids, cap):
+    def append(self, ids, cap, on_token=None):
         if cap <= 0 or not ids or self.live + len(ids) + cap > self.context:
             raise ValueError("Invalid append or insufficient room")
         self.send(f"APPEND {self.rev} {self.live} {cap} " + ",".join(map(str, ids)))
         out = []
         while (part := self.read("T", "CAIRN"))[0] == "T":
             out.append(int(part[1]))
+            if on_token is not None:
+                on_token(out[-1])
         rev, cells = map(int, part[1:])
         done = self.read("DONE")
         prompt = self.live + len(ids)

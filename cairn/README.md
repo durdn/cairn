@@ -123,6 +123,30 @@ Only the offline grader uses the [Imagestream checker](https://github.com/durdn/
 - The 30 recurrent layers keep their final state, including residual influence from released tokens. The PLE history still ends on the same tokens. This operation cannot securely erase information. Repeated re-quantization may affect accuracy.
 - A successful edit replaces the ID ledger, clears stale checkpoints, invalidates reusable parked data and asks the elastic allocator to return excess pages. A small edit can release tokens without changing mapped bytes. Any failed device write ends the process.
 
-This is an experimental engine and harness. There is no disk recovery, shared prefix service, vision, streaming KV, draft history repair or Pi provider on this path. An ordinary Basalt launch never enters the private protocol. Keep DFlash2 disabled for edits until a verifier comparison covers its tap history, ring and pending proposals.
+This is an experimental engine and harness. There is no disk recovery, shared prefix service, vision, streaming KV or draft history repair on this path. An ordinary Basalt launch never enters the private protocol. Keep DFlash2 disabled for edits until a verifier comparison covers its tap history, ring and pending proposals.
+
+## Agent sessions
+
+The [Pi extension](PI.md) and Imagestream's optional `is-pi --llm cairn` use the same text worker. [Paired repositories](PAIRS.md) and the [continuous Git and SQLite desk](DESK.md) have separate results and gates. A cold [bounded run](bounded.py) measures independent single-shot edits without tools or context retirement.
+
+Run the following checks after the operator has released the GPU. Use a fresh external output directory. Each engine runs alone under the managed Local PC handoff. The deadline check deliberately stalls delivery of an actual response until aw stops Pi after 600 seconds.
+
+```powershell
+$py = 'C:\opt\local-llm\bench\qwen4-basalt-v0.7.1\serve-venv\Scripts\python.exe'
+& $py -B cairn/gate.py "$out/gate"
+& $py -B cairn/qualify.py "$out/live" cancel smoke timeout
+```
+
+For the desk run both modes on 12 jobs first. Verify both traces before repeating on 120, then 660. Start with `$jobs = 12`.
+
+```powershell
+foreach ($mode in 'off','confirm') {
+    & $py -B cairn/worker.py --mode $mode --out "$out/desk-$jobs-$mode" --desk $jobs
+    if ($LASTEXITCODE) { throw "Inspect $mode" }
+}
+python -B cairn/desk_verify.py "$out/desk-$jobs-off/desk" "$out/desk-$jobs-confirm/desk"
+```
+
+For three cold, no-tools trials, validate both controls for all ten bounded tasks from the zebench checkout. Use `python -B -m zebench validate --track bounded --tier S --tier M --tier H --report "$out/bounded-controls.json"`. Then run `& $py -B cairn/bounded.py "$out/bounded" --controls "$out/bounded-controls.json"` from Zap. Each trial starts a fresh process for every question, uses the standard prompt, and adds the two hard tasks only after at least two of four medium passes. The saved hosted comparisons can use agent tools. A single cold question has no previous history to edit.
 
 The approach follows [Tim Kellogg's Zap article](https://timkellogg.me/blog/2026/12/10/zap) and this fork's [porting checklist](../AGENT-INSTALL.md#porting-to-another-engine). The CUDA and Qwen-specific implementation lives here. No trained Inkling weights are used.
