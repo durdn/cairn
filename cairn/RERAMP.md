@@ -4,7 +4,7 @@
 
 **Goal.** Keep one agent useful as work accumulates beyond a physical context window. Remove obsolete parts of its live attention key/value cache (KV), keep the evidence needed for unfinished work and let the agent retrieve recoverable details later. Success means correct actions and recall with a bounded working set. Count those alongside the memory saved.
 
-**Operator update.** The [low-thinking Zebench study](LOW.md) is paused after 9/18 pairs. The operator reclaimed the GPU. Keep the pause in place until the next GPU window. The [deployment decision](RESULTS.md) keeps both [Pi and Imagestream](PI.md) opt-in. Investigate the [turn-5 search loop](STALLS.md#low-thinking-on-the-first-medium-task) separately from the stale ticket receipts. Preserve the 11 thinking-off pairs. Leave the interrupted thinking-off pair 12 and the next 660-job desk parked.
+**Operator update, 19:16 CET.** The [low-thinking Zebench study](LOW.md) stopped after 13/18 pairs. The question is whether live editing enables useful work beyond the context limit or improves model capability. The [decision](RESULTS.md) keeps the installed Pi provider. The plan below is historical. Leave the remaining pairs, [six pilot attempts](PILOT.md), training and another 660-job run parked.
 
 ## Paste after reset
 

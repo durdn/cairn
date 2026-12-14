@@ -1,5 +1,20 @@
 # Cairn worklog and handoff
 
+## 14 December 2026 · Second GPU window, 17:54–19:16 CET
+
+- Restored all runtime pins in isolated checkouts. Pair 10 passed the
+  evidence and cleanup checks before scheduling further work. The
+  operator redirected evaluation toward useful long-context behavior
+  and model capability. Stopped at the next complete pair, 13, with
+  [all 26 grades verified](LOW.md). No further work is queued.
+- Added benchmark-only repetition warnings and silent oldest-eligible
+  eviction. The [live synthetic checks and loop probe](PILOT.md) tested
+  the mechanism. Neither cold prediction reproduced the old search.
+  No pilot repository grades, new marathon, training or rollout.
+- [Capacity and deployment](RESULTS.md) distinguish physical window
+  exhaustion, memory savings and correct work. Keep the installed
+  Pi profile. The GPU lease was free after shutdown.
+
 ## 14 December 2026 · Repository layout
 
 Cairn is the active implementation. The [historical notes](../docs/history/README.md)
@@ -8,7 +23,7 @@ training recipe at the fork point. The [desk fixture](desk_fixture.py)
 now runs directly in Cairn. Regression tests cover the original prompts,
 signed reports and expected outcomes through the first route change.
 The saved 12-job pair replayed on CPU at 12/12 for each arm.
-The nine-pair benchmark remains paused in its original checkout.
+At this point the nine-pair benchmark was paused in its original checkout.
 
 ## 14 December 2026 · Low-thinking Zebench
 

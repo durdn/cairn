@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from pairs import prepare
+from capacity import extent
 from pairs_verify import check_ranges
 from pilot import effects
 from stalls import CycleGuard
@@ -35,6 +36,17 @@ def transcript(*turns):
 
 
 class Pilot(unittest.TestCase):
+    def test_capacity_accounts_for_reservations_and_unobserved_reuse(self):
+        private = dict(event="turn", reused=40000, read=100, private=True)
+        cut = dict(event="edit", before=40100, after=100)
+        public = dict(event="turn", reused=100, read=20, private=False, cap=16384)
+        self.assertEqual(extent([private, cut])["next_reuse"], 0)
+        self.assertEqual(extent([private, cut, public]),
+                         dict(edits=1, next_reuse=1, retired=40000, max_reserved=40101,
+                              same_turns_without_deletion=56504))
+        with self.assertRaises(ValueError):
+            extent([private, cut, dict(public, reused=101)])
+
     def test_long_cycle_one_warning_and_rearm(self):
         for width in range(1, 10):
             guard = CycleGuard()

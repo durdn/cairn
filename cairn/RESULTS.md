@@ -2,65 +2,82 @@
 
 ## 14 December 2026 · Deployment decision
 
-**No default deployment. Keep the existing Pi provider and leave Cairn
-opt-in for experiments.** At the requested pause, nine of 18 planned
-Zebench pairs had independent grades. Both arms passed the same three
-tasks (33.3%). Zap exceeded the 32,768-token target on six of nine runs.
-On the first medium task, Zap repeated a successful search 227 times and
-timed out without a patch.
+**Keep the installed Pi 256K low profile. Stop the broad benchmark here.**
+The cache edits reclaim space. They have yet to turn a failed repository
+task into a pass or improve reliable recall on the long tool workload.
+The evidence supports keeping the engine available for research. It gives
+no reason to deploy an always-on second model.
 
-| Same nine tasks | Correct | Timely passes | Timeouts | Tool cycles | Median seconds | Median peak tokens |
-|---|---:|---:|---:|---:|---:|---:|
-| Cairn full history, low | 3/9 | 3 | 3 | 0 | 333.0 | 41,084 |
-| Cairn Zap, low | 3/9 | 3 | 2 | 1 | 424.0 | 37,832 |
-| Installed Pi 256K low, saved grades | 3/9 | 3 | 3 | — | 218.0 | — |
-| Sol 6.2 medium, saved grades | 4/9 | 4 | 0 | — | 262.9 | — |
+| Same 13 tasks | Passed | Timely | Timeouts | Median seconds | Median peak tokens |
+|---|---:|---:|---:|---:|---:|
+| Full history, low | 3/13 | 3 | 6 | 410.9 | 44,547 |
+| Cairn Zap, low | 3/13 | 3 | 5 | 470.9 | 54,663 |
+| Installed Pi 256K low, historical | 3/13 | 3 | 5 | 363.8 | — |
+| Sol 6.2 medium, historical | 5/13 | 5 | 1 | 274.6 | — |
 
-Zap also had one agent error with an empty patch. The sample covers
-eight small tasks and one medium task. Only the two Cairn rows share
-the experimental setup. Installed Pi used speculative
-decoding. The six saved hosted profiles ranged from 2/9 to 4/9. Sol's extra
-pass over full history was `ood-s-go-ndjson`. No new hosted calls ran.
-The [direct-edit check](LOW.md#direct-edits) scored 3/8 with no prior
-history to edit. It has a separate denominator.
+**Capability.** The two matched arms passed exactly the same three tasks.
+Both scored 0/5 on medium and 0/7 on the historically long tasks.
+The only passing task with a cut, `zb-qual-41f4822`, used 3,963 fewer peak
+tokens and took 103 seconds longer with editing. All three common passes
+together took 783 seconds with full history and 871 with Zap. Across all
+13 tasks, the median *paired* time difference was only +0.038 s. Timeouts
+at 600 seconds obscure differences. Zap had one empty-answer agent error.
+The historical rows used different harnesses or decoding configurations,
+including speculative decoding for installed Pi. No new hosted calls ran.
 
-### What the evidence supports
+**Capacity.** The [paired repository study](LOW.md) tested ordinary work
+inside the window. Full history peaked at 114,952 of 262,144 tokens.
+Zap retired 297,688 tokens across seven separate tasks, with exact prefix
+reuse on 44 observable follow-ups. A timeout prevented checking the last
+edit on fxtty. The cumulative total does not describe one continuous
+session. The [Harlan trace](LOW.md#was-the-physical-window-a-constraint)
+needed the space for its reply reservation under the same sequence of
+calls, but it produced no patch.
 
-1. **The engine can remove live KV and continue.** Zap retired 59,916 tokens
-   across nine edits on three tasks. Qwen approved eight and the host made one.
-   Every following append reused the exact surviving prefix. On the passing
-   `zb-qual-41f4822` run, Zap retired 38,288 tokens and peaked 3,963 tokens
-   below full history. Full history also passed and finished 103 seconds sooner.
-2. **No consistent memory or speed advantage emerged.** Zap had a lower
-   peak on four tasks and a higher peak on five. Subtracting full history
-   from Zap on each task and taking the median gives **+137 live tokens**
-   and **+11.2 seconds**. The table shows each arm’s median separately.
-   The four tasks with the longest historical Pi contexts all failed under
-   both policies. Lower peaks can reflect stalled work. The sample is too
-   small to establish equal quality or predict the remaining tasks.
-3. **Low thinking coincided with fewer loops.** The first eight tasks
-   had zero detected cycles in both low arms, compared
-   with three full-history and four Zap sessions with cycles when thinking
-   was off. On task nine, the Zap agent began repeating a successful search
-   on turn 5. The separate [ticket 486 experiment](STALLS.md#what-changed-the-first-action-on-ticket-486)
-   implicated an inline release request after earlier cuts. Removing that
-   request alone cannot address a Pi loop already underway before any offer.
+Two earlier experiments show why the distinction matters.
 
-### Before reconsidering deployment
+- With known dependencies, [252 synthetic tickets](#32k-target-inside-a-256k-window)
+  consumed 309,819 fresh tokens in one session, beyond the physical limit.
+  Host pins protected the right sources. All 252 answers were correct,
+  including seven delayed recalls. This demonstrates capacity when the
+  host can identify what must survive.
+- With actual tool actions on the [simulated release desk](INTERIM.md#git-and-sqlite-endurance),
+  Zap stayed live through 660 jobs. Full history filled up after 547.
+  Zap delivered only 482 correct receipts compared with 547. Among the
+  first 547 jobs, archive recall fell from 52/54 to 18/54. Continuing
+  longer did not produce more correct work.
 
-- Keep the frozen comparison intact. When the GPU becomes available again,
-  finish the nine remaining medium pairs. Report both passing and regressing
-  tasks, completion time, cycle counts and peak live tokens. Hard tasks
-  require at least three medium passes per arm.
-- In a separate run test a warning after repeated identical calls and
-  results. Measure whether useful writes resume. Diagnose the missing
-  final answer on `zb-imagestream-ea0b9b8` independently. Protect pending
-  writes and one-time evidence when adjusting observation eligibility.
-- Compare private confirmation against silent automatic eviction under
-  the same memory budget. Require repeatable savings on **successful** long
-  tasks with no loss of correctness or recovery before switching defaults.
-  Defer a LoRA until the policy has a measurable advantage on held-out work.
-  The 660-job rerun remains deferred.
+### Could a reviewer stay on the GPU?
+
+On the RTX 5060 Ti, the observed whole-card use during Qwen4 generation
+was 14,739 of 16,311 MiB. The [default MiniMax H3 measurements](https://github.com/durdn/imagestream/blob/071979f14e10a6befdfb78eda0127f0d6f15423c/research/h3-convrot-rtx11-tuning.md)
+peaked at 15,958 MiB. The lightest measured [Inkling 32K configuration](https://github.com/durdn/imagestream/blob/071979f14e10a6befdfb78eda0127f0d6f15423c/research/inkling-2-mini.md)
+peaked at 14,682 MiB. These are separate whole-card measurements.
+At the H3 peak only 353 MiB remained. An 8K cache target leaves the model
+weights in place. Keep the existing exclusive GPU lease. Use a CPU queue
+for background work and acquire the GPU for review only when idle.
+
+The [original Zap study](https://github.com/tkellogg/zap) used an 8K
+working target for a simulated desk with known job boundaries. Its web
+default was 32K. It did not benchmark continuous review of Claude sessions.
+
+### When to revisit
+
+Start with an actual recurring task that loses an early requirement,
+compacts or stops at the window limit. A concrete test for a session
+reviewer would replay an authorized, sanitized stream of changing
+instructions and tool results. Ask which requirements remain active,
+which were superseded and what work is still unverified. Keep an
+answer key outside the model input. Compare a compact CPU event log
+plus retrieval against the same model with live cache edits on identical
+checkpoints. Count missed constraints, false alarms, time and peak GPU
+memory. A useful win is correct work beyond the baseline's limit or
+better decisions within it. No session collection or review was enabled.
+
+The [warning and silent eviction pilot](PILOT.md) qualified both memory
+modes on a synthetic fixture. The cold warning probe changed the next
+action, but the control also avoided repeating the search. No new scored
+pilot, LoRA or 660-job run is planned.
 
 [Per-task grades and timing](LOW.md) · [Failure investigation](STALLS.md) · [Worklog](WORKLOG.md) · [Resume on RTX11](RESUME.md)
 

@@ -1,99 +1,79 @@
 # Resume Cairn · Selective memory editing
 
-**RTX11, 14 December 2026 · resumed at 17:54 CET.** The operator released the GPU. Pair 10 verified, digest `9707f28f0902`. Both patches failed at timeout. Eight more medium pairs started at 18:21 CET. Inspect the active run before doing anything with the GPU. Leave the 660-job desk, training and production defaults alone.
+**RTX11, 14 December 2026 · stopped at 19:16 CET.** The GPU was released.
+There are 13 verified low-thinking pairs, no incomplete arm and a
+`pause-after-pair` marker. Keep it in place. The operator redirected
+the study to long-context usefulness and model capability. There is no
+active queue. The [deployment decision](RESULTS.md) keeps the installed
+Pi provider. Leave the remaining five medium tasks, the pilot grades,
+training and the 660-job rerun parked.
 
-## Current GPU window
+[Low-thinking results](LOW.md) · [Repetition investigation](STALLS.md) · [Earlier results](INTERIM.md) · [Paired runner](PAIRS.md) · [Clients](PI.md)
 
-The matching detached checkouts live under `C:\opt\local-llm\bench\ca14-low-pin`.
-Zap uses `47c02f5` and Imagestream uses the exact checkout at freeze,
-`071979f`, with the original CRLF copy of `research/qwen4-agentic.json`.
-The original plan, all input bytes and both grade records per attempt
-passed `--check-runtime`. Pi, Zebench and basalt-cairn resolve through
-local directory junctions. No change to a working checkout was needed.
+## Low-thinking Zebench
+
+Both arms passed the same 3/13 tasks, 0/5 medium and 0/7 historically
+long. Digest `9130a630d9e5`. The current checkpoint is
+`ca14-low/resume-9/medium8.json`. The filename reflects the scheduler's
+maximum budget. It ran three pairs after the separately verified pair 10.
+`sm.json` and `paused-9` describe the earlier stop. All new reports
+are under `paused-13`. Keep raw logs, receipts, patches and controls
+outside Git. Preserve the 11-pair thinking-off study unchanged.
+
+From the current checkout, recheck all grades, receipts, the capacity
+calculation and the cold next-action probe on CPU.
 
 ```powershell
 Set-Location "$HOME\dev\zap"
 $bench = 'C:\opt\local-llm\bench'
 $low = "$bench\ca14-low"
+$checks = "$bench\ca14-low-check"
 $env:PYTHONUTF8 = '1'
 $env:PATH = "C:\opt\local-llm\runtime\llama.cpp\current;$env:PATH"
 $py = "$bench\qwen4-basalt-v0.7.1\serve-venv\Scripts\python.exe"
-Get-Content "$low\resume-9\medium8.log" -Tail 6
-Get-Process -Id (Get-Content "$low\resume-9\medium8.pid") -ErrorAction SilentlyContinue
+Get-Content "$low\resume-9\medium8.json"
+Get-Item "$low\pause-after-pair"
 & $py -B cairn/progress.py $low
-```
-
-The original `sm.json` and `paused-9` snapshot are historical. The resumed
-runner checks `pause-after-pair` before each new pair. After a clean exit,
-verify with `& $py -B "$bench\ca14-low-pin\zap\cairn\pairs.py" report $low --check-runtime --markdown`.
-Check for 18 pairs and digest `f65a601b0877`. Keep the initial 11 thinking-off
-pairs unchanged. Never overwrite an attempt.
-
-The [separate pilot](PILOT.md) uses `ca14-low-pin\zap-pilot` at
-`57641d2`. Its checks live under `ca14-tune\checks`. The three-mode
-dependency gate and the cold next-action probe (`prefill2`) passed receipt
-checks. Complete cancellation, Pi smoke and fresh controls before scoring
-in `ca14-pilot`. Wait for the paired scheduler to exit. The two diagnostics
-under `probe` and `prefill` stopped early. Preserve them.
-
-[Low-thinking results](LOW.md) · [Repetition investigation](STALLS.md) · [Earlier results](INTERIM.md) · [Current plan](RERAMP.md) · [Paired runner](PAIRS.md) · [Continuous desk](DESK.md) · [Clients](PI.md)
-
-## Earlier pause after pair 9
-
-1. Use the low study below. Preserve the frozen `ca14` baseline at 11 pairs. The interrupted off pair 12 is parked.
-2. Read [the repetition evidence](STALLS.md). Assess both completed patches and cycles of unchanged shell calls in low vs off. For desk diagnostics, use the saved trace. Defer the next 660-job desk.
-3. Give each new treatment a fresh directory and an explicit recipe. Compare against automatic eviction before deciding whether to train a Qwen-specific controller or LoRA.
-
-## Low-thinking Zebench
-
-**14 December · 13:49 CET.** The [nine verified pairs](LOW.md) cover all eight small tasks and one medium. Digest `7961f1e88ba2`. Both arms passed the same three tasks (33.3%). Next is `fxtty-abc231c6` in BA order. Nine medium pairs remain. The first medium task exposed a [repeated search](STALLS.md) starting on turn 5. The [ticket 486 experiment](STALLS.md#what-changed-the-first-action-on-ticket-486) concerns a different failure. No new desk trial ran.
-
-The scheduler exited at the requested boundary. Both agents timed out. Their workers and engines exited and the GPU lease was released. `sm.json` records the pause. `sm.pid` and `sm.log` are historical. The file `pause-after-pair` remains in the study root. The reports in `paused-9` are snapshots. Keep raw patches, logs, receipts and reports on the benchmark machine.
-
-**Runtime change after the pause.** At 13:59 CET the neighboring Imagestream checkout changed `ops/local/Start-PiQwen.ps1` and `ops/local/Pi-Basalt.ps1` in `24d8b89`. The pinned checkout still verifies all nine pairs without `--check-runtime`. The runtime check now refuses to resume because both script hashes and the input revision differ. The plan expected `6bca6dbbf086b8b007f2d45f0828e4f73c6e7ec8`. For a future continuation, use a separate matching benchmark environment and verify every pin. Treat a changed handoff as a new study. Preserve the existing plan, pause file and working checkouts.
-
-From the current Zap checkout, check the last handoff and recompute the verified totals on CPU.
-
-```powershell
-Set-Location "$HOME\dev\zap"
-$low = 'C:\opt\local-llm\bench\ca14-low'
-Get-Content -LiteralPath "$low\sm.json"
-Get-Item -LiteralPath "$low\pause-after-pair"
-python -B cairn/progress.py $low
-```
-
-Expect nine verified pairs, no unscored arm and a pending pause file at this checkpoint. The full report below rechecks both independent grades and every cleanup receipt. Never overwrite an attempt or re-freeze this directory.
-
-The new study pins Zap `47c02f5c3bc24aa8423fe5577aceb252cc719229`, the same Basalt binary as the off study, all 54 freshly validated repository controls and the `gate2` traces. Plan SHA-256 `9d044b064c3a558a3e34d1a1b704c643b929028608d1744ea16d34133c9c1431`. Every public turn allows 4,096 private reasoning tokens within 16,384 total. Arm A (`qwen4-off`) keeps history and **also uses low thinking**. B (`qwen4-zap`) asks privately about releases. Compaction, retry and DFlash are disabled. The two-dependency gate, write retry, cancellation and synthetic Pi read/write passed. B cut 52,240 to 596 and reused exactly 596.
-
-Use the detached sibling checkout for the low study. Run the full report only at a completed boundary. It refuses an in-progress pair. Preserve every attempt and the existing freeze. The commands below are CPU only.
-
-```powershell
-Set-Location "$HOME\dev\zap"
-$py = 'C:\opt\local-llm\bench\qwen4-basalt-v0.7.1\serve-venv\Scripts\python.exe'
-$env:PATH = "C:\opt\local-llm\runtime\llama.cpp\current;$env:PATH"
-$env:PYTHONUTF8 = '1'
-$checks = 'C:\opt\local-llm\bench\ca14-low-check'
-$low = 'C:\opt\local-llm\bench\ca14-low'
-$base = "$HOME\dev\zap-ca14-low"
-$commit = '47c02f5c3bc24aa8423fe5577aceb252cc719229'
-if (-not (Test-Path -LiteralPath $base)) { git worktree add --detach $base $commit }
-if ((git -C $base rev-parse HEAD) -ne $commit -or (git -C $base status --porcelain)) {
-    throw 'Inspect the pinned low checkout'
-}
-& $py -B "$base\cairn\pairs.py" report $low --markdown
-if ($LASTEXITCODE) { throw 'Check for an active pair or inspect the evidence' }
+& $py -B cairn/pairs.py report $low --markdown
+& $py -B cairn/capacity.py $low
 & $py -B cairn/stalls.py pairs $low
-if ($LASTEXITCODE) { throw 'Inspect the session or trace evidence' }
-# Additional preflight for a future continuation. This checks neighboring inputs too.
-& $py -B "$base\cairn\pairs.py" report $low --check-runtime --markdown
-if ($LASTEXITCODE) { throw 'Keep paused and inspect the frozen runtime inputs' }
+& $py -B cairn/loop_probe.py $low "$bench\ca14-tune\checks\prefill2" --prefill
 ```
 
-The resume procedure used the isolated matching checkout, verified the
-hashes, removed only the empty marker and ran one pair before scheduling
-the remaining eight. The nine hard tasks require both arms to pass at
-least three medium tasks each. See [PAIRS.md](PAIRS.md).
+The [separate pilot](PILOT.md) qualified the dependency gate at
+`9dbf5e1` and the cold probe at `57641d2`. Two earlier diagnostics under
+`ca14-tune/checks/probe` and `prefill` stopped early. Neither is scored.
+The proposed six repository attempts did not run. No study was frozen
+for those treatments.
+
+### Runtime provenance
+
+The immutable plan SHA-256 is
+`9d044b064c3a558a3e34d1a1b704c643b929028608d1744ea16d34133c9c1431`.
+The original low study validated 54 controls and passed the `gate2`
+dependency check, retry, cancellation and synthetic Pi read/write.
+Both arms use low thinking with 4,096 private tokens within 16,384 total.
+A keeps full history. B uses confirmation and host fallback. Compaction,
+retry and speculative decoding stay disabled.
+
+The first stop was after pair 9. Imagestream later changed its two GPU
+handoff scripts. For this continuation we used temporary sibling
+checkouts of Zap `47c02f5c3bc24aa8423fe5577aceb252cc719229` and
+Imagestream `071979f14e10a6befdfb78eda0127f0d6f15423c`. The handoff
+input revision is `6bca6dbbf086b8b007f2d45f0828e4f73c6e7ec8`. The
+historical `research/qwen4-agentic.json` requires the original CRLF bytes.
+The new checkout initially produced LF. Restoring the matching file from
+the working checkout satisfied its exact SHA-256. Pi, Zebench and
+basalt-cairn resolved through local directory junctions. The pinned
+`pairs.py report --check-runtime` verified all inputs before pair 10,
+after pair 10 and at 13. The temporary checkouts were then removed.
+
+Only if the operator chooses to continue this specific comparison, recreate
+the sibling layout, verify the entire pinned report, check the GPU lease
+and remove only the empty marker. The next task is `ood-m-py-dag` in BA
+order. Keep the original cap and independent regrades. Never refreeze or
+overwrite any attempt. The original 18-pair digest is `f65a601b0877`.
+The hard tier requires three medium passes per arm. See [PAIRS.md](PAIRS.md).
 
 The first low cold-edits pass uses `$checks\bounded` and the saved controls at `C:\opt\local-llm\bench\cairn-agentic-20261214-0109\bounded-controls.json`. Use the normal Python with Polars for [regrading](bounded_verify.py). The original Kraken checker could not import Polars in the Basalt environment. Preserve its error and the separately verified correction. The live GPU qualification logs, new control reports and all raw data stay outside Git.
 

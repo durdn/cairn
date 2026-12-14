@@ -18,11 +18,11 @@ Qwen’s recurrent layers retain their state. A cut can leave earlier influences
 
 ## What we measured
 
-**Keep Cairn opt-in.** At the [nine-pair checkpoint](cairn/LOW.md), full history and Cairn Zap passed the same three repository tasks. All nine cache edits across three tasks had exact prefix reuse. Zap exceeded its target on six tasks. We have no consistent speed, memory or quality gain that warrants changing Pi’s default.
+**Keep the installed Pi provider.** At the [13-pair checkpoint](cairn/LOW.md), full history and Cairn Zap passed the same three tasks. Neither passed any of the seven historically long tasks. No full-history run exhausted its 256K window. The [capacity check](cairn/capacity.py) shows where deletion saved room and whether the agent produced a correct patch.
 
 | Experiment | Observation | What it tests |
 |---|---|---|
-| [Zebench repository patches](cairn/RESULTS.md) | 3/9 in each arm, 9 of 18 pairs complete | Independent patch grades, timeouts and live cache use with low thinking |
+| [Zebench repository patches](cairn/RESULTS.md) | 3/13 in each arm. Paused at 13 of 18 pairs | Independent patch grades, timeouts and live cache use with low thinking |
 | [Continuous release desk](cairn/INTERIM.md) | 482/660 correct with Zap, 547/660 with full history before it filled | Tool use, one-time evidence, stale answers and duplicate writes |
 | [Synthetic tickets](cairn/RESULTS.md#32k-target-inside-a-256k-window) | 252/252 with host-pinned dependencies | Continuation across 309,819 fresh tokens in a 262,144-token window |
 

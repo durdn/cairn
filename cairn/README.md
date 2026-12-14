@@ -2,7 +2,7 @@
 
 **14 December · [Deployment decision](RESULTS.md) · [Low-thinking Zebench](LOW.md) · [Selective memory plan](RERAMP.md) · [Resume on RTX11](RESUME.md)**
 
-Zebench is paused after 9 of 18 planned pairs. Keep the existing provider
+Zebench is paused after 13 of 18 planned pairs. Keep the existing provider
 as the default. The Pi and Imagestream text integrations remain opt-in.
 See the [repetition investigation](STALLS.md) for the ticket and shell loops
 and the [earlier results](INTERIM.md) for the thinking-off baseline.

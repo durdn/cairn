@@ -2,9 +2,57 @@
 
 14 December 2026 · [Deployment decision](RESULTS.md) · [Resume](RESUME.md) · [Paired protocol](PAIRS.md) · [Repetition](STALLS.md)
 
-**Paused at 9/18 repository pairs (50%).** Both arms passed the same three tasks (33.3%). The direct-edit pass
-below is separate. The [eight small tasks](#all-eight-small-tasks) and
-[first medium task](#first-medium-task) account for all 18 graded attempts.
+**Stopped at 13/18 repository pairs.** Both arms passed the same three
+tasks (23.1%). All 26 attempts have independent regrades. The direct-edit
+pass below is separate. The nine-pair results are a historical checkpoint.
+
+## What changed in the second GPU window
+
+The four new pairs all failed both grades. Three timed out in both arms.
+The Go task completed in both arms. None of the eight sessions entered a
+tool cycle. Time is in seconds. Peak is the live cache at a completed turn.
+Cuts show model approvals plus host interventions.
+
+| Medium task | Order | A result | B result | A peak | B peak | B cuts | B tokens retired |
+|---|---|---|---|---:|---:|---:|---:|
+| fxtty-abc231c6 | BA | Timeout 600.2 | Timeout 600.6 | 50,017 | 55,482 | 1 + 0 | 4,680 |
+| harlan-bf877430 | AB | Timeout 600.1 | Timeout 600.2 | 111,072 | 81,233 | 3 + 15 | 172,544 |
+| imagestream-dafd6acd | BA | Timeout 600.2 | Timeout 600.2 | 114,952 | 88,449 | 0 + 15 | 56,468 |
+| ood-m-go-gitignore | AB | Fail 388.7 | Fail 361.5 | 38,363 | 33,218 | 2 + 0 | 4,080 |
+
+Across 13 pairs A returned 12 nonempty patches and B returned nine.
+A had six timeouts and B had five plus one agent error. Neither exhausted
+its context. All three passes finished on time. The sign test has zero
+discordant pairs (p = 1). That gives no estimate of an advantage on
+tasks that one policy alone can solve. The historical Pi groups above
+65,536 and above 131,072 tokens scored 0/7 and 0/3 under both policies.
+All saved hosted profiles also missed the seven historically long tasks.
+These groups include difficult tasks that could fail for other reasons.
+
+Zap exceeded its 32,768 target in 10/13 sessions and lowered the peak on
+7/13 tasks. Median within-task change was −320 live tokens and +0.038 s.
+Of 45 cuts (14 approved, 31 fallback) retiring 297,688 tokens, 44 had
+exact reuse on the next recorded append. The fxtty timeout followed the
+edit without another completed turn. Reuse there remains unobserved.
+
+### Was the physical window a constraint?
+
+The [capacity calculation](capacity.py) adds back earlier retired tokens
+at each recorded append. It includes the actual prompt and the reservation
+of 16,384 tokens for a public answer or one for a private decision. This
+holds the observed trajectory fixed. A model that retained everything
+could naturally take a different path, as the paired control did.
+
+Only the edited Harlan trajectory would have exceeded 262,144 slots with
+all deleted rows restored. It needed up to 267,212 including the answer
+reservation. It ended with an empty patch. The paired control peaked at
+111,072 and produced a failing 1,964-byte patch. The edited Imagestream
+run likewise returned an empty patch. At one edit, protected
+history alone reached 73,634 tokens, more than twice the soft target.
+
+The [deployment assessment](RESULTS.md) separates capacity from utility.
+Digest `9130a630d9e5`. The external `ca14-low/paused-13` directory holds
+the verified comparison, capacity report and cycle counts.
 
 ## Direct edits
 

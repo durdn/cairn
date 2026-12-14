@@ -38,7 +38,11 @@ Confirm sees the latest tool result and the release instruction before it
 edits. Silent cuts before consuming the new suffix. The two before counts
 refer to different points within a turn.
 
-## Planned comparisons
+## Deferred comparisons
+
+The operator stopped the broad benchmark after 13 pairs. **No scored pilot
+attempts ran.** The following design and commands are retained for
+reproducibility. There is no active queue. See the [decision](RESULTS.md).
 
 | Task | First | Second | Reason for inclusion |
 |---|---|---|---|
