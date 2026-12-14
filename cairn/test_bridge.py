@@ -6,9 +6,11 @@ import unittest
 from unittest.mock import Mock
 
 from bridge import Bridge, disposable
+from boundary import reconstruct
+import desk_protocol as desk
 from engine import Engine, low_reply
 from gate import exercise, TOOLS
-from pairs_verify import check_low
+from pairs_verify import check_low, sha
 from worker import Codec, RUNTIME, PACK
 
 
@@ -152,6 +154,37 @@ class Protocol(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 low_reply(engine, self.c, self.c.tok.encode("<think>", parse_special=True), 16384, visible.append)
             self.assertEqual(visible, [])
+
+    def test_retained_prefix_uses_only_completed_turns_before_offer(self):
+        cfg = desk.config("confirm", 660, desk.SEEDS[660])
+        c = self.c
+        prefix = c.render("system", cfg["instructions"] + cfg["private"])
+        prefix += c.pad(len(prefix))
+        first = c.render("user", "first")
+        raw = '{"answer":"R10000"}'
+        output = c.tok.encode(raw)
+        used = len(first)+len(output)
+        pending = [c.end, c.newline] + c.pad(used+2)
+        offer = desk.offered("second", "b000002", 20000)
+        n = len(pending) + len(c.render("user", offer))
+        rows = [dict(job=1, offer=None, edit=None, prompt="first", read=len(prefix)+len(first),
+                     raw=raw, eos=True, pending=len(pending), turn=dict(reused=0, finish="stop",
+                     read=len(prefix)+len(first), generated=len(output)+1, live=len(prefix)+used)),
+                dict(job=2, phase="primary", offer="b000002", edit=None, prompt=offer,
+                     read=n, base=len(c.render("user", "second")), turn=dict(reused=len(prefix)+used, read=n))]
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/"config.json").write_bytes(json.dumps(cfg).encode())
+            (root/"trace.jsonl").write_bytes("\n".join(map(json.dumps, rows)).encode())
+            end = {f.name: sha(f.read_bytes()) for f in root.iterdir()}
+            (root/"end.json").write_text(json.dumps(dict(end, system=len(prefix))))
+            retained, variants, _ = reconstruct(root, 2, c)
+            self.assertEqual(retained, prefix+first+output+pending)
+            self.assertEqual(len(variants["original"]), len(variants["neutral"]))
+            self.assertEqual(variants["omitted"], c.render("user", "second"))
+            (root/"trace.jsonl").write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "evidence"):
+                reconstruct(root, 2, c)
 
 
 class Retention(unittest.TestCase):

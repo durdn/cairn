@@ -1,9 +1,9 @@
 # Cairn
 
-**14 December · [Selective memory plan](RERAMP.md) · [Resume on RTX11](RESUME.md) · [Interim results](INTERIM.md)**
-The Pi and Imagestream text integrations are opt-in. The GPU has been released.
+**14 December · [Low-thinking Zebench](LOW.md) · [Selective memory plan](RERAMP.md) · [Resume on RTX11](RESUME.md) · [Earlier results](INTERIM.md)**
+The Pi and Imagestream text integrations are opt-in. See the [repetition investigation](STALLS.md) for the ticket and shell loops.
 
-Cairn lets Qwen4 release finished work from its live Basalt cache and continue from the surviving state. A private process owns one text conversation. It runs the existing Qwen4 35B A3B NVFP4 pack with INT8 KV, greedy decoding and thinking off. **No LoRA is required.** The Inkling adapters in this repository have different shapes and a different action interface.
+Cairn lets Qwen4 release finished work from its live Basalt cache and continue from the surviving state. A private process owns one text conversation. It runs the existing Qwen4 35B A3B NVFP4 pack with INT8 KV and greedy decoding. [Pi](PI.md) and cold Zebench edits support low thinking with 4,096 private tokens inside 16,384 total. The desk and synthetic tickets still use thinking off. **No LoRA is required.** The Inkling adapters in this repository have different shapes and a different action interface.
 
 [Run the 256K experiment](WORKLOG.md#run-the-256k-experiment) · [Worklog and next steps](WORKLOG.md) · [Results on RTX11](RESULTS.md) · [Engine changes](engine) · [Memory policy](memory.py) · [Original Zap](../README.md)
 
@@ -150,6 +150,8 @@ foreach ($mode in 'off','confirm') {
 python -B cairn/desk_verify.py "$out/desk-$jobs-off/desk" "$out/desk-$jobs-confirm/desk"
 ```
 
-For three cold, no-tools trials, validate both controls for all ten bounded tasks from the zebench checkout. Use `python -B -m zebench validate --track bounded --tier S --tier M --tier H --report "$out/bounded-controls.json"`. Then run `& $py -B cairn/bounded.py "$out/bounded" --controls "$out/bounded-controls.json"` from Zap. Each trial starts a fresh process for every question, uses the standard prompt, and adds the two hard tasks only after at least two of four medium passes. The saved hosted comparisons can use agent tools. A single cold question has no previous history to edit.
+For three cold, no-tools trials, validate both controls for all ten bounded tasks from the zebench checkout. Use `python -B -m zebench validate --track bounded --tier S --tier M --tier H --report "$out/bounded-controls.json"`. Then run `python -B cairn/bounded.py "$out/bounded" --controls "$out/bounded-controls.json"` from Zap. Use the same Python with Polars for both commands and put the staged llama.cpp runtime on PATH. The Basalt server environment on RTX11 lacks Polars. Each trial starts a fresh process for every question, uses the standard prompt, and adds the two hard tasks only after at least two of four medium passes. The saved hosted comparisons can use agent tools. A single cold question has no previous history to edit.
+
+For one low-thinking pass, add `--effort low --repeats 1` and use a fresh output directory. Regrade it with `python -B cairn/bounded_verify.py "$out/bounded" --controls "$out/bounded-controls.json"` in the same isolated benchmark environment. The default off run reserves 8,192 tokens. Compare the two budgets descriptively.
 
 The approach follows [Tim Kellogg's Zap article](https://timkellogg.me/blog/2026/12/10/zap) and this fork's [porting checklist](../AGENT-INSTALL.md#porting-to-another-engine). The CUDA and Qwen-specific implementation lives here. No trained Inkling weights are used.

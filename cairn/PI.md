@@ -7,15 +7,21 @@
 | `cairn/qwen4-off` | `off` |
 | `cairn/qwen4-zap` | `confirm` |
 
-Both use a 262,144-token context and up to 16,384 answer tokens. Set Pi thinking to off. The worker owns greedy decoding, seed 42, the GPU lease, the token ledger and retry decisions. Set `CAIRN_OUT` to a fresh absolute directory per attempt to collect receipts. A mismatched arm fails before launch.
+Both use a 262,144-token context and up to 16,384 total completion tokens. The model suffix selects the memory policy. Either model accepts Pi thinking `off` or `low`. The worker owns greedy decoding, seed 42, the GPU lease, the token ledger and retry decisions. Set `CAIRN_OUT` to a fresh absolute directory per attempt to collect receipts. Pin the level with `CAIRN_EFFORT` for benchmarks. An effort or policy change requires a new session.
 
 From the Zap root, opt in for a new Pi session without changing the saved provider.
 
 ```powershell
-pi --offline --no-session -e "$PWD/cairn/pi-cairn.ts" --model cairn/qwen4-zap --thinking off
+pi --offline --no-session -e "$PWD/cairn/pi-cairn.ts" --model cairn/qwen4-zap --thinking low
 ```
 
 In the sibling Imagestream checkout use `.\bin\is-pi.ps1 --llm cairn`. Its chat and lookup calls share one worker. Before a Studio job or independent planning pass the client closes it. The next chat starts fresh. This keeps the GPU available to the renderer. For live qualification on synthetic text alone, run `bun --no-env-file --no-install cairn/studio-smoke.ts` from Zap with a fresh `CAIRN_OUT`. This calls the same host without connecting to Studio.
+
+## Low thinking
+
+The official Qwen4 encoder places the low-effort instruction once and opens a think block for each public reply. Only IDs after the closing control token reach the tool parser and text stream. The one-token release decision always opens with thinking already closed. No reasoning text is logged or sent back to Pi. Reasoning remains in the same live KV exchange until that exchange retires.
+
+The first APPEND is capped at 4,096. If it hits that cap, a second APPEND carries the pending pick once. It also supplies a closing token if reasoning is still open. The close costs one token within the total cap. If Qwen already closed the block, the answer continues directly. Pi counts reasoning as a subset of output. Physical receipts distinguish the carried pick and forced delimiter from model picks. The verifier checks each physical revision and reuse boundary and reconciles them to one public turn. An unclosed reply or a second thinking block stops the session.
 
 ## What the repository policy retains
 

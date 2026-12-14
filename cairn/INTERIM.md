@@ -6,7 +6,11 @@
 
 ## What to try next
 
-The [revised re-ramp plan](RERAMP.md) supersedes the earlier recommendation to finish the thinking-off pairs first. Preserve the 11-pair baseline and isolate the stale answers on the desk. Compare actual cache eviction with and without a release prompt. Then test low thinking, selective retention and retrieval against automatic eviction before deciding what to train. Keep the existing 660 seed for diagnosis and reserve new seeds for evaluation.
+The [repetition investigation](STALLS.md) traces the stale receipts through
+the saved cuts and measures repeated shell results in the 11 sealed pairs.
+The operator prioritized low-thinking Zebench ahead of another long desk run.
+
+The [revised re-ramp plan](RERAMP.md) supersedes the earlier recommendation to finish the thinking-off pairs first. Preserve the 11-pair baseline. Compare low thinking with the existing Pi and hosted grades. Isolate the stale answers on the desk by comparing actual cache eviction with and without a release prompt. Test selective retention and retrieval against automatic eviction before deciding what to train. Keep the existing 660 seed for diagnosis and reserve new seeds for evaluation.
 
 ## Git and SQLite endurance
 

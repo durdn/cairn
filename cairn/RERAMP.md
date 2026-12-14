@@ -4,11 +4,11 @@
 
 **Goal.** Keep one agent useful as work accumulates beyond a physical context window. Remove obsolete parts of its live attention key/value cache (KV), keep the evidence needed for unfinished work and let the agent retrieve recoverable details later. Success means correct actions and recall with a bounded working set. Count those alongside the memory saved.
 
-**Next priority.** Diagnose the stale answers on the continuous desk, then evaluate selective release with low thinking. Preserve the 11 sealed thinking-off repository pairs as a baseline. Pair 12 is parked. Keep both [Pi and Imagestream](PI.md) opt-in and leave production defaults unchanged.
+**Operator update.** Run low-thinking Zebench first. Leave the 660-job desk for later. Continue [diagnosing the stale answers](STALLS.md) from saved evidence. Preserve the 11 sealed thinking-off repository pairs as a baseline. Pair 12 is parked. Keep both [Pi and Imagestream](PI.md) opt-in and leave production defaults unchanged.
 
 ## Paste after reset
 
-> Resume from `C:\Users\durdn\dev\zap\cairn\RESUME.md`. Acknowledge before starting work. Read `RERAMP.md`, verify the saved evidence offline and check for newer work. Prioritize selective live KV editing, the stale-receipt investigation and low thinking. Preserve ca14 unchanged. Check Rex and wait for a new GPU window before inference or training.
+> Resume from `C:\Users\durdn\dev\zap\cairn\RESUME.md`. Acknowledge before starting work. Check active jobs, Rex, the lease and GPU availability. Prioritize low-thinking Zebench and the repetition investigation. Preserve ca14 unchanged and defer the next 660-job desk.
 
 ## What the agent must learn to discard
 
@@ -72,7 +72,7 @@ Test recovery separately after the first stale answer. Try a current-job reminde
 
 The [earlier direct edits](https://github.com/durdn/imagestream/blob/99f11f93bdd5af12b95cc2acee8edcacc5f6cac9/research/qwen4-frontier-reramp.md) favored low over off at 64K (14/24 vs 9/24) and 128K (12/24 vs 11/24). The [selected 256K profile](https://github.com/durdn/imagestream/blob/99f11f93bdd5af12b95cc2acee8edcacc5f6cac9/research/qwen4-overnight.md) scored 15/24 direct edits and 10/27 repository tasks. There was no matched 256K thinking-off comparison in that sweep. Low thinking is a strong candidate for quality. Its effect on repetition remains unknown.
 
-- Implement real low effort in the encoder, decoder, tool parsing, Pi provider and verifier. Today's [bridge](bridge.py) hardcodes off and [Pi extension](pi-cairn.ts) advertises no reasoning. Verify the applied budget and token accounting on the wire, clean tool boundaries and prefix reuse after a cut. Keep private reasoning and release decisions out of visible answers and tool calls.
+- [Pi and cold edits](PI.md#low-thinking) now support real low effort. Verify the applied budget and token accounting on the wire, clean tool boundaries and prefix reuse after a cut. Keep private reasoning and release decisions out of visible answers and tool calls. The desk still uses thinking off.
 - For Pi use 4,096 reasoning tokens within 16,384 total. Desk v1 caps each turn at 512 tokens. Define a new matched desk budget for low and off before a comparison, reserve room for the action and log reasoning, output and wall time separately. Preserve the original budgets in the replication. Keep DFlash2 off until its history and pending proposals survive edits in independent tests.
 - Cross off and low with full history and the strongest untrained editing policy. Include a simple oldest-eligible-first control at comparable live size. Test a policy that can **choose specific eligible groups to keep or remove**. The existing yes/no choice only accepts a host-selected range. Show whether learned or prompted selection adds value over fixed eviction.
 - Run the synthetic two-dependency, reversal, retry and cancellation checks first. Require zero unauthorized edits, no split tool groups, verified reuse and a clean lease handoff. Recheck both opt-in clients using synthetic text.
@@ -92,7 +92,7 @@ The [earlier direct edits](https://github.com/durdn/imagestream/blob/99f11f93bdd
 
 **Steady state.** Aim for 660/660 correct jobs, no unsupported receipts, no duplicate writes and no audit writes. Report whether recall meets the full-history control on shared probes. Plot or tabulate live tokens after cuts, peak and final length, protected tokens, cumulative fresh tokens, tokens retired, cuts by initiator and useful jobs per minute over successive intervals. Require sustained correct work across actual edits and cumulative fresh input beyond the physical window before claiming steady state. The scored Zap run received 237,583 fresh tokens. Extend the schedule if needed. A loop that stops reading files can make memory look artificially small.
 
-**Zebench Track B.** Freeze a new study in a separate directory after the desk checks. Preserve the [paired protocol](PAIRS.md), validate all 54 controls and run the same Qwen4 35B A3B NVFP4 pack, INT8 KV, greedy seed 42, matched low effort, tools, compaction settings, answer budgets and 600-second cap in both arms. One fresh Pi process per task and arm, alternating order. Regrade each patch independently, including timeouts. Keep no-cut tasks in the comparison.
+**Zebench Track B.** Freeze a new study in a separate directory after the synthetic Pi checks. Preserve the [paired protocol](PAIRS.md), validate all 54 controls and run the same Qwen4 35B A3B NVFP4 pack, INT8 KV, greedy seed 42, matched low effort, tools, compaction settings, answer budgets and 600-second cap in both arms. One fresh Pi process per task and arm, alternating order. Regrade each patch independently, including timeouts. Keep no-cut tasks in the comparison.
 
 - Start with 8 small and 10 medium tasks (`f65a601b0877`). Only extend to nine hard tasks (`decd6470abb0` for 27) if each arm passes at least 3/10 medium. Leave seven frontier tasks parked.
 - Report both pass, A only, B only, neither, named flips, timely passes and passes at timeout. Use the exact paired sign test. Keep historical Pi groups above 65,536 and above 131,072 fixed. Include matched throughput, time to first patch, repeated shell calls and peak live KV.

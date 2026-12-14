@@ -1,18 +1,48 @@
 # Resume Cairn · Selective memory editing
 
-**Paused on RTX11 at 07:26 CET, 14 December 2026. GPU released.** No automatic restart. The operator requested ramp-down. [Results and recommendations](INTERIM.md) · [Current re-ramp plan](RERAMP.md) · [Paired runner](PAIRS.md) · [Continuous desk](DESK.md) · [Clients](PI.md)
+**RTX11, 14 December 2026.** The operator reopened the GPU window and prioritized **Zebench**. Leave the 660-job desk for later. The older ramp-down below refers to the off study only. Check active jobs before starting anything.
+
+[Low-thinking results](LOW.md) · [Repetition investigation](STALLS.md) · [Earlier results](INTERIM.md) · [Current plan](RERAMP.md) · [Paired runner](PAIRS.md) · [Continuous desk](DESK.md) · [Clients](PI.md)
 
 ## Paste after reset
 
-> Resume from `C:\Users\durdn\dev\zap\cairn\RESUME.md`. Acknowledge before starting work. Read `RERAMP.md`, verify the saved evidence offline and check for newer work. Prioritize selective live KV editing, the stale-receipt investigation and low thinking. Preserve ca14 unchanged. Check Rex and wait for a new GPU window before inference or training.
+> Resume from `C:\Users\durdn\dev\zap\cairn\RESUME.md`. Acknowledge before starting work. Check Rex, active benchmark processes, GPU lease and current operator availability. Continue the low-thinking Zebench study and investigate repetition. Preserve ca14 unchanged. Defer the long desk.
 
 ## Start here
 
-1. Run the CPU checks below and [verify the offer timing](INTERIM.md#check-the-offer-timing). Preserve the frozen `ca14` baseline at 11 pairs. The interrupted pair 12 is parked.
-2. Follow the [current plan](RERAMP.md). Separate the inline prompt from actual KV edits. Test whether the agent can discard obsolete exchanges, retain unresolved evidence and retrieve older facts without repeating stale answers. Add real low thinking for the next quality comparison.
-3. Give every new treatment a fresh run directory and an explicit recipe. Compare against automatic eviction before deciding whether to train a Qwen-specific controller or LoRA. The current runner still hardcodes thinking off.
+1. Use the low study below. Preserve the frozen `ca14` baseline at 11 pairs. The interrupted off pair 12 is parked.
+2. Read [the repetition evidence](STALLS.md). Assess both completed patches and cycles of unchanged shell calls in low vs off. For desk diagnostics, use the saved trace. Defer the next 660-job desk.
+3. Give each new treatment a fresh directory and an explicit recipe. Compare against automatic eviction before deciding whether to train a Qwen-specific controller or LoRA.
 
-## Where we stopped
+## Low-thinking Zebench
+
+The new study pins Zap `47c02f5c3bc24aa8423fe5577aceb252cc719229`, the same Basalt binary as the off study, all 54 freshly validated repository controls and the `gate2` traces. Plan SHA-256 `9d044b064c3a558a3e34d1a1b704c643b929028608d1744ea16d34133c9c1431`. Every public turn allows 4,096 private reasoning tokens within 16,384 total. Arm A (`qwen4-off`) keeps history and **also uses low thinking**. B (`qwen4-zap`) asks privately about releases. Compaction, retry and DFlash are disabled. The two-dependency gate, write retry, cancellation and synthetic Pi read/write passed. B cut 52,240 to 596 and reused exactly 596.
+
+Use the detached sibling checkout for the low study. Inspect any running scheduler and its current arm first. A report refuses an in-progress pair. Do not run two schedulers, delete an attempt or re-freeze. The commands below are CPU only.
+
+```powershell
+Set-Location "$HOME\dev\zap"
+$py = 'C:\opt\local-llm\bench\qwen4-basalt-v0.7.1\serve-venv\Scripts\python.exe'
+$env:PATH = "C:\opt\local-llm\runtime\llama.cpp\current;$env:PATH"
+$env:PYTHONUTF8 = '1'
+$checks = 'C:\opt\local-llm\bench\ca14-low-check'
+$low = 'C:\opt\local-llm\bench\ca14-low'
+$base = "$HOME\dev\zap-ca14-low"
+$commit = '47c02f5c3bc24aa8423fe5577aceb252cc719229'
+if (-not (Test-Path -LiteralPath $base)) { git worktree add --detach $base $commit }
+if ((git -C $base rev-parse HEAD) -ne $commit -or (git -C $base status --porcelain)) {
+    throw 'Inspect the pinned low checkout'
+}
+& $py -B "$base\cairn\pairs.py" report $low --check-runtime --markdown
+if ($LASTEXITCODE) { throw 'Check for an active pair or inspect the evidence' }
+& $py -B cairn/stalls.py pairs $low
+```
+
+Only when the previous process has exited, the report verifies, the operator has released the GPU and 8791 is free, run `& $py -B -u "$base\cairn\pairs.py" run $low --gpu-released --pairs 1`. See [PAIRS.md](PAIRS.md) for the pause file and medium gate. Keep the 600-second cap, independent regrades and alternating order.
+
+The first low cold-edits pass uses `$checks\bounded` and the saved controls at `C:\opt\local-llm\bench\cairn-agentic-20261214-0109\bounded-controls.json`. Use the normal Python with Polars for [regrading](bounded_verify.py). The original Kraken checker could not import Polars in the Basalt environment. Preserve its error and the separately verified correction. The live GPU qualification logs, new control reports and all raw data stay outside Git.
+
+## Original thinking-off checkpoint at 07:26 CET
 
 - **Zebench Track B** has 11 sealed pairs out of the first 18, digest `32dfcb210f78`. Both arms passed the same 2/11 patches, one before timeout. Both are 0/3 on medium. Seven medium pairs remain. The hard tier is conditional.
 - **Continuous desk** completed the planned comparison. Zap kept the cache small and answered through job 660. It returned 482 correct receipts. Full history returned 547 correct receipts before filling the context. Keep Cairn opt-in. The earlier synthetic 252/252 result did not predict agent reliability.
@@ -52,7 +82,7 @@ This rechecks every sealed pair against receipts and the saved grade and regrade
 
 The plan and its hash stay immutable. `verification-at-pause.json` records the grading amendment for the reproduced Go hang. `verification.json` pins the committed verifier and resume check. Only `pairs.py`, `pairs_verify.py` and the Zap commit differ from the original runtime pins. The generation sources, settings, schedule and completed attempts stay fixed.
 
-## GPU work stays paused
+## Original GPU handoff
 
 Check the active Rex tabs, `nvidia-smi`, lease 8791 and operator availability again. The earlier SeedVR2 session finished before this study. Do not displace other workloads. Run a single managed engine with hidden Windows children. If parallel help is needed, use `aw-agents`. Check the five-hour Claude allowance with `harlan` before delegating to Claude. The original helper tabs used Codex and have stopped.
 
@@ -98,4 +128,4 @@ Allow about 20 minutes plus grading per pair. After pair 12, use the same comman
 
 [Pi](PI.md) can opt into `pi --offline --no-session -e "$HOME\dev\zap\cairn\pi-cairn.ts" --model cairn/qwen4-zap --thinking off`. Select `cairn/qwen4-off` for full history. In Imagestream, `.\bin\is-pi.ps1 --llm cairn` enables text chat and lookup. It closes the session before a Studio or separate planning handoff. The next chat starts fresh. These commands can use the GPU. Keep them out of the offline preflight.
 
-The configured vision Director and client defaults are unchanged. Only synthetic text was used for the integration check. Do not inspect live project inputs, LoRAs or generated media. No model training or production rollout is pending automatically.
+The [Pi provider](PI.md) also supports `--thinking low`. The configured vision Director and client defaults are unchanged. Only synthetic text was used for the integration check. Do not inspect live project inputs, LoRAs or generated media. No model training or production rollout is pending automatically.

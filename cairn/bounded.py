@@ -1,5 +1,6 @@
 """Cold Qwen4 Track A, using zebench's canonical prompts and independent checks."""
 import argparse
+from importlib.util import find_spec
 import os
 from pathlib import Path
 import sys
@@ -79,6 +80,7 @@ def main():
     parser.add_argument("--repeats", type=int, choices=(1, 2, 3), default=3)
     args = parser.parse_args()
     guard_children()
+    require(find_spec("polars") is not None, "Use the Python environment that passed the Kraken controls")
     controls = read(args.controls)
     tasks = load_bounded_tasks()
     require(len(tasks) == 10 and controls["all_valid"] and controls["valid_count"] == 20

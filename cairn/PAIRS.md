@@ -5,8 +5,8 @@ The freeze procedure below is only for a new study.
 
 The original study uses sibling zebench at `8f429ff`, the [isolated Pi provider](PI.md)
 and one worker at a time. The commands below run from the Zap root on Windows.
-This runner fixes thinking off. The [new low-thinking comparison](RERAMP.md)
-needs a separate runner revision, verifier and freeze.
+The low-thinking comparison has a separate freeze. The original off study
+remains readable from this checkout. Only its pinned revision can resume it.
 
 ## CPU checks
 
@@ -28,14 +28,29 @@ Keep controls, gate outputs and the new study outside the source checkouts and a
 candidate directories. Use a short path to leave room for Pi session filenames.
 
 ```powershell
-# Set $out to the external directory containing controls.json and gate/{off,confirm}.
+# From Zap, set $py to the Basalt Python executable and $out to a fresh external directory.
+New-Item -ItemType Directory -Path $out -ErrorAction Stop | Out-Null
+Push-Location ../zebench
+try {
+    & $py -B -m zebench validate --track agentic --tier S --tier M --tier H --control both --report "$out/controls.json"
+    if ($LASTEXITCODE) { throw 'Inspect controls' }
+} finally { Pop-Location }
+# The following two commands use the GPU.
+& $py -B cairn/gate.py "$out/gate" --effort low
+if ($LASTEXITCODE) { throw 'Inspect synthetic gate' }
+& $py -B cairn/qualify.py --effort low "$out/live" cancel smoke
+if ($LASTEXITCODE) { throw 'Inspect cancellation and Pi checks' }
 $study = Join-Path $out 'pairs'
-python -B cairn/pairs.py freeze $study --controls "$out/controls.json" --gate "$out/gate"
+& $py -B cairn/pairs.py freeze $study --effort low --controls "$out/controls.json" --gate "$out/gate"
 ```
 
 Freeze requires a new directory. It checks both task digests, controls, engine and gate
 receipts. It saves the schedule, settings, revisions, source hashes and historical outcomes
 in `plan.json`. Use `--reverse` on a separate freeze for a replication with reversed order.
+The runner records the Imagestream checkout at freeze and pins the last revision and
+content hashes of both GPU handoff scripts and the historical grade file, so unrelated
+Studio work can continue. Zap and Zebench revisions stay pinned. Omitting `--effort`
+selects the original off budget for a new study.
 
 **Only after the operator releases the GPU for the window**, run one pair at a time or
 set the maximum number of additional pairs. At 600 seconds per arm, allow up to 20
@@ -48,12 +63,16 @@ python -B cairn/pairs.py run $study --gpu-released --pairs 26
 ```
 
 Each arm gets an empty worker directory, separate Pi settings and extension, and a
-private aw configuration. Both required aw routes select that arm with effort off.
+private aw configuration. Both required aw routes select that arm at the frozen effort.
 Zebench copies the configuration to its own temporary home. The scheduler calls
 `zebench run` with aw, Pi, one agentic task, one job and timeout 600, then
 `zebench grade` on the saved patch from a fresh parent. It records process exit and
 whether lease 8791 could be bound after the run. A missing close after an agent timeout
 or aw output limit requires independent cleanup evidence.
+
+An empty file named `pause-after-pair` at the study root prevents the scheduler
+from starting another pair. A pair in progress finishes both arms and grading.
+Inspect the reports and lease before resuming with that file removed.
 
 Resume rechecks both arms of every completed pair. A partial task, altered evidence,
 unverified cleanup, missing receipt or grading discrepancy blocks progression. Preserve
@@ -70,6 +89,7 @@ to extend from 18 to 27 pairs. Frontier tasks are excluded.
 python -B cairn/pairs.py report $study > "$out/comparison.json"
 python -B cairn/pairs.py report $study --markdown > "$out/comparison.md"
 python -B cairn/pairs.py report $study --check-runtime --markdown
+python -B cairn/stalls.py pairs $study
 ```
 
 The last command checks the current checkout and all recorded runtime hashes
@@ -85,6 +105,14 @@ timeouts. First patch time uses the first successful Pi edit, write or apply_pat
 since the session header. Shell-only edits can be missed. First write proposal time is
 relative to worker startup. Fresh tokens count new input. Generated tokens are separate.
 A hard kill can leave only completed turns in the trace.
+
+For low runs, `reasoning` counts private model picks. `answer_tokens` includes the
+public turn delimiter and excludes the reasoning close. The turn trace records
+the [physical budget split](PI.md#low-thinking). Each edit records ordered block
+lengths, eligibility, the pending tail, removed spans and mapped bytes. The
+verifier reconstructs the cut from the snapshot and checks the next prefix.
+It trusts the worker's classification of eligible observations. The separate
+[repetition diagnostic](STALLS.md) also reads the original sealed off sessions.
 
 Historical Pi and Sol scores come from Imagestream's pinned `qwen4-agentic.json`.
 Complete `core-*/run.json` hosted profiles contribute only their matching S/M/H agentic rows.
