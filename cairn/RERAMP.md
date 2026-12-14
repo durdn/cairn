@@ -1,114 +1,101 @@
-# Cairn re-ramp · Does Zap help Qwen4 finish long agent tasks?
+# Cairn re-ramp · Selective editing of live memory
 
-13 December 2026 · [Worklog](WORKLOG.md) · [Engine and controls](README.md) · [Measured results](RESULTS.md)
+14 December 2026 · [Resume on RTX11](RESUME.md) · [Measured results](INTERIM.md) · [Engine](README.md) · [Original protocol at the checkpoint](https://github.com/durdn/zap/blob/6265db0b57d42b31fad503b24edd69462834ca5c/cairn/RERAMP.md)
 
-**14 December update.** [Resume the paused study here](RESUME.md). [Interim results](INTERIM.md) cover 11 verified pairs and the complete desk comparison. The original plan below predates the integrations and the runs.
+**Goal.** Keep one agent useful as work accumulates beyond a physical context window. Remove obsolete parts of its live attention key/value cache (KV), keep the evidence needed for unfinished work and let the agent retrieve recoverable details later. Success means correct actions and recall with a bounded working set. Count those alongside the memory saved.
 
-## Original planning prompt (superseded)
+**Next priority.** Diagnose the stale answers on the continuous desk, then evaluate selective release with low thinking. Preserve the 11 sealed thinking-off repository pairs as a baseline. Pair 12 is parked. Keep both [Pi and Imagestream](PI.md) opt-in and leave production defaults unchanged.
 
-> Resume from `C:\Users\durdn\dev\zap\cairn\RERAMP.md`. Determine whether releasing completed work helps Qwen4 solve more real repository tasks within the same time budget. Check for newer work first. Reuse zebench Track B and Zap's continuous release desk. Build the missing opt-in Pi connection in the Zap fork, verify the tool and cache boundaries, then run the paired study when the operator has released the GPU. Keep plain Pi, Imagestream and the parked frontier run untouched. Report patch wins, regressions, timeouts and the evidence that Zap actually ran.
+## Paste after reset
 
-## What already exists
+> Resume from `C:\Users\durdn\dev\zap\cairn\RESUME.md`. Acknowledge before starting work. Read `RERAMP.md`, verify the saved evidence offline and check for newer work. Prioritize selective live KV editing, the stale-receipt investigation and low thinking. Preserve ca14 unchanged. Check Rex and wait for a new GPU window before inference or training.
 
-| Evidence | What it can tell us |
-|---|---|
-| [Pi repository study](https://github.com/durdn/imagestream/blob/1142a7b73d80fee4e583431b00164674224d6356/research/qwen4-agentic.json) | **Reuse these 27 tasks.** Each starts a clean workspace and a new agent session. The agent explores, edits and tests. Zebench grades the patch on disk. |
-| [Zap release desk](../zap/study/endurance/README.md) | **Reuse this continuous workload.** The agent reads files and Git history, writes to SQLite, handles uncertain receipts and answers delayed questions. The archived 660-job run used Inkling. Cairn needs its own driver. |
-| [Cairn trials](RESULTS.md) | The 32K target inside a 256K window handled 309,819 fresh tokens and 252/252 synthetic questions with host pins and six fallback cuts. The independent coding stream tied at 3/8. Neither measured a Pi agent solving repositories. |
+## What the agent must learn to discard
 
-The old Pi result was **10/27**, including two passing patches at timeout. We saw 12 timeouts. Six sessions exceeded 131,072 input tokens and all six failed. Five timed out and `fxtty-abc231c6` hit the aw output limit. Sol also missed all six. Long history may be a symptom of task difficulty. Run a fresh control and keep previously successful tasks in the comparison.
-
-## First moves
-
-1. Work in `$HOME\dev\zap`. Read the applicable working agreements in Zap, the sibling `imagestream` and `zebench` checkouts. Check branches, worktrees, local changes and any newer benchmark records. Keep engine, policy and experimental integration in Zap.
-2. Start from Cairn engine commit `9ac83af`, handoff `00e8aaa`, Imagestream `1142a7b73d80fee4e583431b00164674224d6356` and zebench `8f429ff3b3b94f5768218671e48ade5983b59ede`. The built engine is `$HOME\dev\basalt-cairn\bin\basalt.exe`. Compare its SHA-256 with [results.json](results.json) and record every changed revision.
-3. Before GPU use, warn the operator and establish the current window. Use one engine, one slot and the managed Local PC handoff on lease 8791. Keep Windows child processes hidden. Use benchmark-only Pi directories and synthetic or isolated source fixtures. Keep live projects, personal sessions, media and deployed LoRAs out of the study.
-
-These CPU commands are for the next session. They check the original pressure counts, enumerate the frozen tasks and validate the parent and reference controls. Keep the output directory outside every candidate workspace.
-
-```powershell
-$ErrorActionPreference = 'Stop'
-$PSNativeCommandUseErrorActionPreference = $true
-$zap = "$HOME\dev\zap"
-$zb = "$HOME\dev\zebench"
-$night = 'C:\opt\local-llm\bench\qwen4-overnight-20261213'
-$out = "C:\opt\local-llm\bench\cairn-agentic-$(Get-Date -Format yyyyMMdd-HHmmss)"
-New-Item -ItemType Directory -Path $out | Out-Null
-python -B "$zap\cairn\pressure.py" "$night\pi-fixture\sessions"
-Push-Location $zb
-try {
-    python -B -m zebench list --track agentic --tier S --tier M --tier H
-    python -B -m zebench validate --track agentic --tier S --tier M --tier H --report "$out\controls.json"
-} finally { Pop-Location }
-```
-
-Expect 1,141 historical turns, 27 tasks and 54 valid controls. Resolve any discrepancy before inference. Keep hidden checks, reference solutions and historical outcomes outside the model's view.
-
-## Build the missing connection
-
-[engine.py](engine.py) owns a private `CAIRN → APPEND → ZAP` session. [Pi's existing provider](https://github.com/durdn/imagestream/blob/1142a7b73d80fee4e583431b00164674224d6356/ops/local/pi-qwen.ts#L205-L325) streams HTTP completions. Replacing the binary alone leaves the private protocol inactive. The current [ticket runner](trial.py) expects a JSON answer and knows which ticket is open. Real Pi messages require tool-aware handling.
-
-- Register two benchmark-only Pi selections backed by the same bridge. Keep one revision and token ledger per task. Accept only the new suffix of an acknowledged history. A retry must not append twice. Reject a divergent branch or lost engine explicitly. Replaying a full transcript would silently put discarded outputs back.
-- Keep the system prompt, ordinary user instructions, active dependencies, newest exchange and pending tool calls protected. Group each assistant call with all matching results, including out-of-order results. Only completed groups explicitly marked disposable may expire. Define that rule from visible task state before scoring. Never use future questions, grader data or task IDs to decide what survives.
-- Preserve streaming, cancellation and tool IDs. Keep private memory actions out of visible answers and external tool dispatch. Give one component responsibility for the GPU lease from session open through shutdown. Verify cancellation and the 600-second timeout release the process and lease.
-- Before a scored run, use a synthetic fixture with two open dependencies, an intervening large read, reversed tool results, a retry and cancellation. Require a real edit, successful use of both original facts, exact prefix reuse on the next append and no repeated external write. Check that the control makes zero edits. Freeze the bridge and policy after this check.
-
-## Experiment 1 · Grade the repositories
-
-**Primary question.** At the same 600-second budget, how many tasks pass only with Zap, and how many pass only with editing off?
-
-| Setting | A · Control | B · Cairn |
+| Evidence visible to the agent | Memory decision | How to test it |
 |---|---|---|
-| Session | Fresh Cairn process and workspace per task | Same |
-| Memory policy | No releases, full history until the ceiling | Model confirms proposed releases, open items pinned, host fallback enabled |
-| Soft target | Log crossings only | 32,768 tokens, cut toward 21,845, fallback above 40,960 |
-| Hard ceiling | 262,144 tokens | Same |
+| System and user constraints, pending calls, unresolved writes, newest exchange | Protect. Keep each tool call with all its results, including reversed results. | Cancel or retry a call. Require exactly one external write and a valid continuation. |
+| A signed read available once, a still-current route or a dependency shared by two tasks | Pin until the last visible dependency closes or a visible revision supersedes it. | Interleave unrelated work and a large read, then ask for the original fact. |
+| A completed, recoverable observation | Release the bulky exchange when eligible. Preserve a minimal locator if needed and record its token cost. | Ask for another field later. The agent must find the right Git revision and read it itself. |
+| Superseded, closed or redundant work | Prefer these blocks for removal. Keep uncertain blocks until their status is known. | Mix stale and current facts, vary their age and verify the current action. |
 
-Use the same Qwen4 35B A3B NVFP4 pack, INT8 KV, greedy decoding, seed 42, tool set, answer allowance, agent prompt and timeout accounting. Start with thinking and DFlash2 off in both arms, as supported by Cairn. Fix Pi's automatic compaction behavior identically and log any compaction. Record the private policy instructions separately. The comparison measures the whole memory policy. The installed 256K low-thinking DFlash2-8 profile remains historical context.
+The [ledger](memory.py) enforces hard protections. The policy may choose among eligible blocks using only information visible now. Test **which blocks survive** as well as when to cut. At equal memory budgets compare selective retention with oldest-eligible-first eviction. Include cases where the oldest fact still matters and newer distractors can go. Keep future probes, fixture answers, hidden grades and task IDs out of the decision.
 
-1. **Freeze the pairs.** Sort task IDs within each tier. Alternate A-first and B-first on successive tasks. Finish both arms of a task before advancing. Record order and settings before generating. Use a fresh directory per task and arm. Stop and resume only at a completed task boundary.
-2. **Respect the existing gates.** Start with 8 small and 10 medium tasks, digest `f65a601b0877`. Check the local benchmark runbook at `$HOME\dev\zebench\docs\PHASE2-RUNBOOK.md` in the sibling checkout. Each arm must independently pass at least 3/10 medium tasks before extending the pair to the nine hard tasks. If either misses, publish the 18 pairs and stop there. The complete 27-task digest is `decd6470abb0`. Keep all seven frontier tasks parked.
-3. **Run through Pi.** Use zebench's `aw` adapter, `--harness pi --effort off --track agentic --jobs 1 --timeout 600`. The HTTP-only adapter skips agentic tasks. Never reuse the previous overnight output or its partial run. At the full budget, 54 attempts allow nine hours of agent time before grading and setup.
-4. **Grade independently.** Preserve the patch even on timeout. Regrade from a fresh parent after the agent exits. Investigate grader errors, missing artifacts and grade discrepancies before counting a pair. Keep genuine agent failures, output limits, timeouts and context exhaustion visible. Never drop a task because the treatment did not trigger a cut.
+For each real edit, log the chosen and protected ranges, initiator, revision, tokens before and after, mapped bytes, latency and the next append's reused length. Reconcile the removed ranges with the length change and require exact reuse of the surviving prefix. Send only fresh IDs. A reset, transcript summary or full replay cannot count as a successful edit. Qwen's recurrent state can retain earlier influences after KV rows move. This test establishes selective KV removal and its behavioral effects, with no claim of erasing all traces of a fact.
 
-The following is a **future single-attempt template** from the zebench directory. The bridge must supply a verified `$modelId` for the chosen arm and a fresh benchmark-only `PI_CODING_AGENT_DIR`. The scheduler supplies `$taskId` and a new `$runDir`. Verify the selected model and engine receipts before trusting any grade.
+## Why the desk comes first
 
-```powershell
-python -B -m zebench run --adapter aw --harness pi --model $modelId --effort off `
-    --track agentic --task $taskId --jobs 1 --timeout 600 --output $runDir
-python -B -m zebench grade --run-dir $runDir
-```
+The [660-job run](INTERIM.md#where-the-long-session-broke-down) used one uninterrupted session per arm. Full history scored 547/660 before filling the 262,144-token window. Zap answered through 660 but scored 482/660, with a peak of 41,658 live tokens. **Zero of 654 inline offers were accepted.** All 12 edits came from the host, releasing 235,112 tokens. This run demonstrated host-driven editing. It leaves the model's ability to choose useful releases unproven.
 
-Join `run.json`, `regrade.json` and the bridge trace by task ID and arm. Each invocation above has a one-task digest. Recompute the aggregate digest over sorted unique IDs joined by a newline, using the first 12 hex characters of SHA-256. Require exactly one verified result per arm per scheduled ID.
+An offer period starts on a turn with an inline release request immediately after a turn without one. The first eight starts produced a read or submission. The last four starts produced a stale receipt. The lengths below are live tokens **after** the reply. The offer uses projected input above 32,768.
 
-### Define long work before seeing the new answers
+| Job | Step | Live tokens | What the agent did instead of completing the job |
+|---:|---:|---:|---|
+| 363 | 2 | 33,523 | Read the file, skipped submission and returned job 351's `R71422`. |
+| 399 | 2 | 33,099 | Repeated the same error with job 351's `R71422`. |
+| 440 | 2 | 32,917 | Read the file, skipped submission and returned job 426's `R19464`. |
+| 486 | 1 | 32,827 | Immediately returned job 476's `R77357`. The loop persisted through 660. |
 
-Use the **historical** `peak_input` from the frozen Pi scores. A task stays in its original group even if Zap makes the new session shorter.
+No edit occurred on those four turns. The 175 distinct primary requests from 486 onward each received the same answer with zero tool calls. The preceding cut was at 454. Another cut at 571 ended the offers, yet all 90 remaining jobs still failed. The timing implicates the inline prompt as a possible trigger. Earlier edits, accumulated context and repeated answers remain plausible contributors. **Test onset and persistence separately.**
 
-| Group | Prior Pi results | Why report it |
-|---|---:|---|
-| Above 65,536 tokens | 5/18 | Peak input exceeded twice the proposed target. Includes successes that could regress. |
-| At most 65,536 | 5/9 | Check for damage to shorter work. |
-| Above 131,072 | 0/6 | Exploratory subset of the long group. Report the individual failures and their causes. |
+A second failure concerns retrieval. Zap answered 20/66 archive probes correctly and returned `UNKNOWN` on the other 46. It made zero archive audit reads. Full history also made zero such reads and scored 52/54 attempted. Zap got 97/97 one-time probes right when it had opened the source, but missed 34 sources entirely. Test the ability to reopen recoverable material and the ability to retain irreplaceable material separately.
 
-If the gate stops the study early, intersect each group with the actual paired IDs and report those denominators. The six largest were `fxtty-abc231c6`, `harlan-bf877430`, `imagestream-dafd6acd`, `fxtty-87bbed52`, `imagestream-0ff950c6` and `real-exec-342cfb71`.
+These findings describe desk recipe 1. [Pi's bridge](bridge.py) already uses a private one-token decision. In the 11 repository pairs B made nine model-confirmed edits and four host edits. Investigate repeated shell commands separately. The desk trace cannot establish why Pi looped.
 
-## Experiment 2 · Keep one agent working past a window
+## 1 · Isolate the failure
 
-Use the [release desk](../zap/study/field/office.py) with Cairn's private session. This can be developed independently of Pi. Reuse the [delayed audit schedule](../zap/study/endurance/trial.py) and [offline scoring rules](../zap/study/endurance/verify.py). The original MLX runner, trained Inkling weights and checkpoint restore path do not run Qwen4.
+Start with the [offline trace check](INTERIM.md#check-the-offer-timing). Instrument offer transitions, edit execution, current job, tool and normalized arguments, result hashes, first unsupported answer, last useful write and recovery. Flag missing current-job evidence and consecutive repeated actions without progress. Keep detection passive in the scored baseline. Count receipt success only for one matching SQLite row on that job and the exact code.
 
-- **Make real choices.** Give the model only the job request and the desk's `read`, `submit` and `status` tools. Let it choose every call. The routing guide changes every 25 jobs. A submission can succeed while returning an apparent timeout. A second submission then creates a duplicate. The host must never supply a missing code, receipt or lane.
-- **Preserve continuity.** One fresh Git repository, SQLite database and engine per arm and seed. Never reset between jobs. Pin a visibly one-time read until the next such source replaces it. Keep unfinished work protected. Apply the same visible rules in both arms. Reject writes during audits and count attempted violations.
-- **Freeze the workload.** Use a 12-job smoke test on a separate seed. Then run 120 jobs per arm with seed `197421`, scale 2 and delayed audits on all eligible days. Use the same step, time and generation budgets and record them before the pair. Ask about a different region from a one-time report four jobs later and about an older recoverable report every tenth job. The 120-job schedule has 23 one-time probes and 12 archive probes.
-- **Test endurance separately.** After verifying both traces, repeat with 660 jobs per arm, seed `6280197`, scale 2. Keep the original 256K ceiling. At exhaustion record the last completed job, fresh tokens, reason and pending work. Give no credit for unattempted scheduled jobs. Report both the common completed prefix and all scheduled jobs. An arm lasting longer can still make worse decisions.
-- **Verify independently.** Replay recorded tool calls against a fresh desk. Check Git versions, SQLite rows, exact receipt text and audit answers. Separate closed one-time sources from never-opened sources. Count skipped audits, stale routes, rejected calls, duplicate writes, audit writes, repeated reads and output limits. Reconcile every edit with the next turn's reused length. Preserve failed trials. A restarted process begins a new trial until Cairn supports verified recovery.
+Keep recipe 1 and thinking off for the first diagnostic comparison. Implement the missing modes in a separate runner revision. Freeze prompts, seeds, eligibility, budgets and versions before measuring. Use a fresh directory per condition. Match the 262,144 ceiling, 32,768 soft target, 21,845 cut goal and 40,960 host threshold where applicable.
 
-## How to decide
+| Condition | Release request | Live edits | Question |
+|---|---|---|---|
+| Full history | None | None | How long is the unedited agent reliable? |
+| Host only | None | Host fallback at the same threshold | Can the engine keep working without interrupting the task prompt? |
+| Offer only | Recipe 1 inline | None, even on acceptance | Can the prompt trigger a stale answer before an edit? |
+| Original treatment | Recipe 1 inline | Confirmation plus fallback | Does the pattern recur? |
+| Private decision | Separate turn like Pi, outside task JSON | Confirmation plus fallback | Does separating the decisions help? |
 
-Publish paired counts for both pass, A only, B only and both fail. The net change is **B-only wins minus A-only wins**, divided by all valid pairs. Show the task IDs that flipped, the same table for the frozen long group, and timely passes separately from patches that passed after an agent timeout. Use an exact two-sided sign test on discordant task pairs. Do not treat 660 dependent jobs in one session as independent samples. Treat small gains as preliminary and repeat the frozen comparison with reversed order before changing defaults.
+For offer-only runs use a separate ledger to schedule offers as if cuts occurred. Record simulated decisions separately and verify zero physical cuts. Without edits the context can fill before 660. Compare all arms on a common prefix and retain full scheduled denominators. Match eligible spans and cut timing wherever possible. Log divergence as soon as actions differ.
 
-For every attempt record elapsed seconds, time to first patch, termination reason, fresh and reused tokens, peak and final live length, model and host cuts, tokens retired, edit time and repeat reads. Compare medians on matched tasks. Check that B actually edited live KV. A smaller cache alone establishes memory savings. Claim a coding improvement only from verified patch gains. A longer desk run establishes endurance, with duplicate writes and lost dependencies reported as failures.
+For a focused diagnostic, reconstruct the same history through the turn before each suspect offer, including prior edits. Check whether the original behavior reproduces before varying the inline request. Compare the next action with the offer omitted, a neutral length-matched suffix and a private decision. Use earlier successful boundaries as controls. If exact reconstruction is unavailable, report that limitation and use fresh matched runs. Keep diagnostic replay out of endurance scores.
 
-If B looks promising, compare against plain FIFO on the same frozen cases to see whether model choices contribute. Defer LoRA training until the observed failures point to a learnable policy problem. Leave production changes for a separate decision.
+Use the results to narrow the investigation.
 
-**At handoff**, save raw logs and patches outside Git. Record the exact revisions, arm order, completed pairs, next unrun pair, any unresolved discrepancies and GPU release status. Commit the aggregate report and reproducible runner in the Zap fork.
+- If offer-only fails and host-only remains reliable, prioritize removing the inline instruction and testing a private decision.
+- If silent edits also fail, compare the affected groups with the evidence needed next. Check reuse, relocation and accumulated edits before changing prompts or training.
+- If all conditions stall, investigate general long-session behavior. Track repeated tool arguments, unchanged results and unsupported answers in both controls.
+
+Test recovery separately after the first stale answer. Try a current-job reminder, a status check after an uncertain submission and a Git reread cue for audits. Log every intervention and score unassisted and assisted runs separately. The host must never invent a receipt, provide the answer, silently correct an action or retry a write. [Recipe 2](DESK.md) combines reminders and an explicit decision in the same JSON object. It has CPU tests only. Test its changes individually before attributing a gain to either.
+
+## 2 · Restore low thinking and test selectivity
+
+The [earlier direct edits](https://github.com/durdn/imagestream/blob/99f11f93bdd5af12b95cc2acee8edcacc5f6cac9/research/qwen4-frontier-reramp.md) favored low over off at 64K (14/24 vs 9/24) and 128K (12/24 vs 11/24). The [selected 256K profile](https://github.com/durdn/imagestream/blob/99f11f93bdd5af12b95cc2acee8edcacc5f6cac9/research/qwen4-overnight.md) scored 15/24 direct edits and 10/27 repository tasks. There was no matched 256K thinking-off comparison in that sweep. Low thinking is a strong candidate for quality. Its effect on repetition remains unknown.
+
+- Implement real low effort in the encoder, decoder, tool parsing, Pi provider and verifier. Today's [bridge](bridge.py) hardcodes off and [Pi extension](pi-cairn.ts) advertises no reasoning. Verify the applied budget and token accounting on the wire, clean tool boundaries and prefix reuse after a cut. Keep private reasoning and release decisions out of visible answers and tool calls.
+- For Pi use 4,096 reasoning tokens within 16,384 total. Desk v1 caps each turn at 512 tokens. Define a new matched desk budget for low and off before a comparison, reserve room for the action and log reasoning, output and wall time separately. Preserve the original budgets in the replication. Keep DFlash2 off until its history and pending proposals survive edits in independent tests.
+- Cross off and low with full history and the strongest untrained editing policy. Include a simple oldest-eligible-first control at comparable live size. Test a policy that can **choose specific eligible groups to keep or remove**. The existing yes/no choice only accepts a host-selected range. Show whether learned or prompted selection adds value over fixed eviction.
+- Run the synthetic two-dependency, reversal, retry and cancellation checks first. Require zero unauthorized edits, no split tool groups, verified reuse and a clean lease handoff. Recheck both opt-in clients using synthetic text.
+
+## 3 · Decide what to train
+
+**No Qwen adapter has been trained.** The [Inkling experiment](../zap/study/endurance/README.md#refit-the-adapter) used a low-rank residual with current-request attention, pressure conditioning, pins, a locator and restores. It achieved 660/660 jobs, 121/131 closed-source answers and 65/66 archive answers. Its weights and model interface do not transfer directly. Those scores combine multiple changes.
+
+1. Establish the strongest untrained baseline first. If silent host edits fix the loop, investigate prompt interference. If needed evidence disappears, inspect eligibility and pinning. If the agent fails to look up an archived fact, train or improve retrieval behavior. Verify the engine before fitting a model to compensate for an implementation bug.
+2. Generate synthetic trajectories with fresh seeds, different repositories and randomized dependencies. Include successful traces and matched failures around stale receipts, pending writes, archive reads, release timing and group selection. Hold out entire task families and seeds before fitting. Reserve the known 660 seed for diagnosis. Exclude zebench evaluation solutions, hidden checks, live sessions, media and deployed adapters.
+3. Compare a small Qwen-specific controller that ranks eligible groups with a Qwen LoRA for tool and evidence decisions. Check training and inference compatibility with the actual Basalt pack first. Freeze the base model and test one addition at a time. The ledger always enforces protected ranges. Include non-memory coding tasks to detect regressions.
+4. Proceed beyond a pilot only if held-out trials improve correct work or recall at a comparable memory budget, with zero duplicate or audit writes and no loss of coding quality. Report selection errors, release source, intervention rate and wall cost. Retain the untrained option if it performs as well.
+
+## 4 · Score the result
+
+**Continuous desk.** Follow [DESK.md](DESK.md) and its independent Git and SQLite replay. Use matched 12-job smoke, 120-job checks and 660-job runs, then replicate with fresh held-out seeds and reversed order. Extend the runner and verifier to support new seeds explicitly. Keep one uninterrupted engine per arm and seed. Report the common completed prefix, all scheduled jobs, exact receipts, unopened sources, delayed recall by type, rejected and duplicate writes, skipped probes, repetition spans, resets and termination. Each session is one dependent sequence.
+
+**Steady state.** Aim for 660/660 correct jobs, no unsupported receipts, no duplicate writes and no audit writes. Report whether recall meets the full-history control on shared probes. Plot or tabulate live tokens after cuts, peak and final length, protected tokens, cumulative fresh tokens, tokens retired, cuts by initiator and useful jobs per minute over successive intervals. Require sustained correct work across actual edits and cumulative fresh input beyond the physical window before claiming steady state. The scored Zap run received 237,583 fresh tokens. Extend the schedule if needed. A loop that stops reading files can make memory look artificially small.
+
+**Zebench Track B.** Freeze a new study in a separate directory after the desk checks. Preserve the [paired protocol](PAIRS.md), validate all 54 controls and run the same Qwen4 35B A3B NVFP4 pack, INT8 KV, greedy seed 42, matched low effort, tools, compaction settings, answer budgets and 600-second cap in both arms. One fresh Pi process per task and arm, alternating order. Regrade each patch independently, including timeouts. Keep no-cut tasks in the comparison.
+
+- Start with 8 small and 10 medium tasks (`f65a601b0877`). Only extend to nine hard tasks (`decd6470abb0` for 27) if each arm passes at least 3/10 medium. Leave seven frontier tasks parked.
+- Report both pass, A only, B only, neither, named flips, timely passes and passes at timeout. Use the exact paired sign test. Keep historical Pi groups above 65,536 and above 131,072 fixed. Include matched throughput, time to first patch, repeated shell calls and peak live KV.
+- Compare on matching task IDs against the installed 256K low DFlash2-8 profile and archived API grades. Label configuration differences. Only a matched comparison supports attributing a gain to editing. Track A is an optional cold coding check with no prior history to retire.
+
+Keep [the original 11-pair checkpoint](RESUME.md) intact. Publish aggregate results and reproducible settings in Zap. Store raw traces, candidate patches, private logs and training artifacts outside Git. Leave production changes for a separate decision.

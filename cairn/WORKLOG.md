@@ -1,5 +1,14 @@
 # Cairn worklog and handoff
 
+## 14 December 2026 · Selective memory editing
+
+The [revised plan](RERAMP.md) prioritizes selective retention and retrieval.
+The [offline trace check](INTERIM.md#check-the-offer-timing) found zero acceptances
+in 654 desk offers. All 12 cuts came from the host. The last four offer periods
+began with stale receipts. Separate the prompt from the edit, test low thinking
+and compare against automatic eviction before training. The original 11 pairs
+remain frozen. No further inference ran during this review.
+
 ## 14 December 2026 · Paused at pair 12
 
 [Resume here](RESUME.md) · [Results and recommendations](INTERIM.md) · [Pi and Imagestream](PI.md)

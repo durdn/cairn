@@ -3,8 +3,10 @@
 For the existing 14 December run, use [the checkpoint instructions](RESUME.md).
 The freeze procedure below is only for a new study.
 
-[Experiment 1](RERAMP.md) uses sibling zebench at `8f429ff`, the [isolated Pi provider](PI.md)
+The original study uses sibling zebench at `8f429ff`, the [isolated Pi provider](PI.md)
 and one worker at a time. The commands below run from the Zap root on Windows.
+This runner fixes thinking off. The [new low-thinking comparison](RERAMP.md)
+needs a separate runner revision, verifier and freeze.
 
 ## CPU checks
 

@@ -6,10 +6,7 @@
 
 ## What to try next
 
-1. **Finish the frozen comparison first.** Seven medium pairs remain. Keep both arms unchanged through the gate. Publish an 18-task result if either arm falls short. Keep the interrupted pair outside the score.
-2. **Measure loops before changing the memory policy.** Track repeated tool names and normalized arguments, repeated outputs, steps without new evidence and the last useful write. Inspect when repetition starts relative to pressure and edits. The existing repeat-read counter misses many shell loops. An optional intervention belongs in a fresh paired experiment.
-3. **Test current-job evidence and archive recovery.** Run desk recipe 2 separately with both arms. Remind the model to read the current file, use only a receipt observed for that job and reopen the Git archive when needed. Measure missing submissions, false claims, duplicate writes and delayed recall together. Keep the verifier independent. Do not have the host supply the answers.
-4. **Defer rollout and training.** Repeat any improvement with arm order reversed. Compare a simple oldest-eligible-first control if model choices look useful. Keep thinking, speculative decoding and vision changes separate. The bounded baseline can help distinguish cold generation quality from failures over many turns.
+The [revised re-ramp plan](RERAMP.md) supersedes the earlier recommendation to finish the thinking-off pairs first. Preserve the 11-pair baseline and isolate the stale answers on the desk. Compare actual cache eviction with and without a release prompt. Then test low thinking, selective retention and retrieval against automatic eviction before deciding what to train. Keep the existing 660 seed for diagnosis and reserve new seeds for evaluation.
 
 ## Git and SQLite endurance
 
@@ -48,6 +45,34 @@ A ran out of room for step 2 of job 548. B missed jobs 363, 399 and 440, then re
 B got 97/97 one-time questions right when it had opened the source. It never opened the other 34, including 12 in the shared prefix. Archive retrieval was weaker even on the first 547. Full-schedule scores include skipped and unopened probes. These dependent jobs represent a single run per arm. The engine sustained a smaller cache, while the agent's work became unreliable.
 
 For context, the [original Inkling trial](../zap/study/results/endurance/distance.scores.json) recorded 660/660 correct jobs, 121/131 closed-source answers, 65/66 archive answers and zero duplicates with trained weights, pins, a locator and 21 restores. Its model, prompts, memory target and recovery procedure differ. The [earlier Cairn ticket test](RESULTS.md) reached 252/252 across 309,819 fresh tokens with host-pinned dependencies. Neither result predicts repository patch success.
+
+### Check the offer timing
+
+In the 660-job Zap trace, 654 turns offered a release and the model accepted none. There were 12 transitions from no offer to an offer. The last four coincided with premature answers at jobs 363, 399, 440 and 486. No edit executed on any of those turns. These observations motivate the [controlled comparisons](RERAMP.md). They do not identify a cause.
+
+After setting `$py` and `$out` in [the CPU preflight](RESUME.md#first-check-cpu-only), run this read-only check on the verified fixture. Each printed row gives the job, step, post-reply live length, action and whether an edit ran immediately before the turn.
+
+```powershell
+@'
+import hashlib, json, pathlib, sys
+p = pathlib.Path(sys.argv[1])
+raw = (p / "trace.jsonl").read_bytes()
+assert hashlib.sha256(raw).hexdigest() == json.loads((p / "end.json").read_bytes())["trace.jsonl"]
+t = [json.loads(line) for line in raw.splitlines()]
+starts = [e for i, e in enumerate(t) if e["offer"] and (not i or not t[i-1]["offer"])]
+print("Offers, accepted, starts", sum(bool(e["offer"]) for e in t),
+      sum(bool(e["action"].get("zap")) for e in t if e["offer"]), len(starts))
+for e in starts:
+    a = e["action"]
+    print(e["job"], e["step"], e["turn"]["live"], a.get("tool", a.get("answer")), bool(e["edit"]))
+late = [e for e in t if e["phase"] == "primary" and e["job"] >= 486]
+assert [e["job"] for e in late] == list(range(486, 661))
+assert all(e["step"] == 1 and e["action"].get("answer") == "R77357" for e in late)
+print("Distinct late requests", len({e["prompt"] for e in late}))
+'@ | & $py -B - "$out\desk2-660-confirm\desk"
+```
+
+Expect `654 0 12`, then eight tool actions followed by `R71422`, `R71422`, `R19464` and `R77357`. Expect 175 distinct late requests. The [full verifier](DESK.md#cpu-checks) independently checks the recorded actions and SQLite rows.
 
 ## Zebench Track B · 11 completed repository pairs
 
