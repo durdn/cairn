@@ -1,0 +1,80 @@
+# Repetition and silent eviction on RTX11
+
+These are focused diagnostics on tasks selected from the [first nine pairs](LOW.md).
+Keep these attempts out of the frozen grades. All three use fresh, isolated
+Pi sessions with low effort, seed 42, INT8 KV, 4,096 private tokens within
+16,384 total per public response, a 262,144-token context and 600 seconds
+including startup. Each patch receives a second grade. Leave clients and
+the default provider unchanged.
+
+| Task | First | Second | Reason for inclusion |
+|---|---|---|---|
+| character-creation-e8ab850a | Guard | Confirm | Zap repeated one successful search 227 times |
+| zb-qual-41f4822 | Confirm | Silent | Three accepted cuts and a passing patch |
+| ood-s-go-ndjson | Silent | Confirm | Three accepted cuts and a failing patch |
+
+**Confirm** uses the existing private release question and host fallback.
+**Guard** adds one system message when the same pattern of one to eight
+tool calls and results occurs three times consecutively. It compares tool
+names, parsed arguments, text blocks and the error bit in call order. IDs
+join calls to results. A different observation ends a run, and a new user
+request resets detection. The bridge never invokes a tool. An unchanged
+cycle receives one warning, including when a batch completes the pattern.
+
+**Silent** uses the same oldest eligible groups and trigger as Confirm.
+Above a projected 32,768 prompt tokens, the host cuts toward 21,845
+before appending the incoming suffix. The current call and its results
+remain intact. There is no release question, one-token decision or resume
+instruction. Protected history can exceed the target. An independent check
+reconstructs the ranges using the projected size, verifies the incoming
+length and checks the surviving prefix on the next append.
+
+## What to measure
+
+For each trial report both grades, elapsed time, peak live tokens, released
+tokens, intervention counts and repeated tools. A departure is the first
+subsequent call outside the repeated set of names and arguments. Time it
+from completion of the triggering batch to Pi recording the next different
+call. Record first successful edit or write since session start. Count
+duplicates of successful write, edit and apply_patch calls by identical
+arguments. This misses shell writes and semantically equivalent edits.
+Replaying the rule on saved sessions measures when a warning would fire.
+Only a live treatment can measure the subsequent behavior.
+
+## Reproduce
+
+Follow [the paired setup](PAIRS.md) for the benchmark Python, controls,
+worktrees, GPU handoff and lease. Use a fresh external directory. Set
+`$low` to the verified original low study. Run from the pilot revision.
+
+```powershell
+& $py -B cairn/pilot.py replay $low
+& $py -B -m unittest discover -s cairn
+node cairn/test-pi.mjs
+```
+
+In an available GPU window, first run the synthetic dependencies and
+single-write retry in all three memory modes, cancellation and Pi smoke.
+Run the probe separately. It supplies recorded tool results only after
+matching the corresponding calls on the first six turns. It checks lengths
+against the original receipts and compares input and output token hashes
+between the two new runs. No proposed call is executed. Omit
+`--gpu-released` from the probe command to verify the saved actions on CPU.
+
+```powershell
+& $py -B cairn/gate.py "$checks/gate" --effort low --silent
+& $py -B cairn/qualify.py "$checks/guard" --effort low --pilot guard cancel smoke
+& $py -B cairn/qualify.py "$checks/silent" --effort low --pilot silent smoke
+& $py -B cairn/loop_probe.py $low "$checks/probe" --gpu-released
+```
+
+Use the 54-control report at `$checks/controls.json`. Inspect any error
+before proceeding. Freeze once, then run one or more fresh attempts.
+The runner stops before the next attempt if `pause-after-attempt` exists
+in the pilot directory. It verifies all saved attempts before continuing.
+
+```powershell
+& $py -B cairn/pilot.py freeze $pilot --checks $checks
+& $py -B cairn/pilot.py run $pilot --gpu-released --attempts 6
+& $py -B cairn/pilot.py report $pilot
+```

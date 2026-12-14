@@ -130,6 +130,20 @@ test("one confirm worker, transcript replay, observed deltas, reversed results a
   ]);
 });
 
+test("guard receives exact text blocks and the error bit without tool details", async t => {
+  const { stream, options, trace, close } = fixture(t, "confirm");
+  const content = [{ type: "text", text: "same" }, { type: "text", text: "output" }];
+  const result = { role: "toolResult", toolCallId: "id", toolName: "lookup", isError: true,
+    content, details: { omit: true } };
+  await stream(zap, { messages: [result] }, {
+    reasoning: "low", env: { ...options.env, CAIRN_PILOT: "guard" },
+  }).result();
+  await close();
+  assert.deepEqual(JSON.parse(trace()[0]).messages, [
+    { role: "tool", tool_call_id: "id", content: "same\noutput", observation: [true, content] },
+  ]);
+});
+
 test("isolated Pi Agent executes both tools once and completes the next turn", async t => {
   const { stream, options, idle } = fixture(t);
   const calls = [];

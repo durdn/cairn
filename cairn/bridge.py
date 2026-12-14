@@ -6,6 +6,7 @@ import re
 
 from memory import Ledger
 from engine import LOW_BUDGET, low_reply
+from stalls import CycleGuard, WARNING, fingerprint
 
 
 POLICY = ("Private memory decision. Older completed, recoverable tool exchanges can be released. "
@@ -39,7 +40,7 @@ def canonical(message):
             calls.append((call["id"], function["name"], args))
         return role, content, calls
     if role == "tool":
-        return role, content, message["tool_call_id"]
+        return role, content, message["tool_call_id"], message.get("observation")
     if role != "user":
         raise ValueError("Unexpected history role")
     return role, content
@@ -101,7 +102,7 @@ class Reply:
 
 
 class Bridge:
-    def __init__(self, engine, codec, mode, trace, target=32768, *, effort="off"):
+    def __init__(self, engine, codec, mode, trace, target=32768, *, effort="off", guard=False):
         if effort not in ("low", "off"):
             raise ValueError("Unsupported thinking level")
         self.effort = effort
@@ -109,6 +110,7 @@ class Bridge:
         self.ledger = Ledger(target, engine.context, mode)
         self.history, self.calls, self.reads = [], [], set()
         self.observations = set()
+        self.guard = CycleGuard() if guard else None
         self.identity = self.request = self.response = None
         self.newest = None
         self.failed = False
@@ -200,36 +202,71 @@ class Bridge:
         if log.live != self.engine.live:
             raise RuntimeError("Ledger does not match the live engine")
 
+    def warning(self, results, users):
+        if not self.guard:
+            return []
+        if users:
+            self.guard = CycleGuard()
+            return []
+        width = None
+        for call, result in zip(self.calls, results, strict=True):
+            fn = call["function"]
+            action = fingerprint([fn["name"], json.loads(fn["arguments"]), result["observation"]])
+            width = self.guard.observe(action) or (width if self.guard.active else None)
+        if not width:
+            return []
+        notice = self.aligned(self.encode([dict(role="system", content=WARNING)]))
+        self.trace("warning", period=width, tokens=len(notice))
+        return notice
+
+    def silent_cut(self, incoming):
+        # Edit the *committed* prefix before accounting for new tool results.
+        # The pending call is still protected. Its predecessor can now be released.
+        log, e = self.ledger, self.engine
+        through, _ = log.proposal(incoming)
+        if through is None:
+            return
+        eligible = log.eligible
+        groups = [[b.id, b.tokens, b.id in eligible] for b in log.blocks]
+        log.zap(e, {"through": through})
+        self.trace("edit", rev=e.rev, source="silent", groups=groups, pending=len(log.pending),
+                   incoming=incoming, **e.edits[-1])
+
     def generate(self, system, tools, results, users, cap, stream):
         log, e = self.ledger, self.engine
         fresh = list(log.pending)
+        notice = self.warning(results, users)
+        result_ids = self.aligned(self.encode(results)) if results else []
+        user_ids = [self.aligned(self.encode([m])) for m in users]
         if not log.blocks:
             system_ids = self.aligned(self.encode([dict(role="system", content=system)], tools, first=True))
             fresh.extend(system_ids)
             log.record(len(system_ids), [])
-        if results:
-            # One page-aligned span owns the assistant call AND every matching result.
-            ids = self.aligned(self.encode(results))
-            fresh.extend(ids)
-            last = log.blocks[-1]
-            log.blocks[-1] = replace(last, tokens=last.tokens + len(ids),
-                                     protected=not disposable(self.calls, results))
-            if self.newest:
-                log.unpin(self.newest)
-            self.newest = None if log.blocks[-1].protected else log.pin_latest()
-            if self.newest:
-                self.observations.add(self.newest)
-        for user in users:
-            ids = self.aligned(self.encode([user]))
-            fresh.extend(ids)
-            log.record(len(ids), [])
-        prompt = e.live + len(fresh) + len(self.gen)
+        if results and self.newest:
+            log.unpin(self.newest)
+            self.newest = None
+        incoming = len(fresh) + len(result_ids) + sum(map(len, user_ids)) + len(notice) + len(self.gen)
+        prompt = e.live + incoming
         if prompt > log.target:
             self.trace("pressure", projected=prompt)
+            if log.mode == "silent" and log.eligible:
+                self.silent_cut(incoming)
+        if results:
+            # One page-aligned span owns the assistant call AND every matching result.
+            fresh.extend(result_ids)
+            last = log.blocks[-1]
+            log.blocks[-1] = replace(last, tokens=last.tokens + len(result_ids),
+                                     protected=not disposable(self.calls, results))
+            self.newest = None if log.blocks[-1].protected else log.pin_latest()
+            if self.newest and log.mode == "confirm":
+                self.observations.add(self.newest)
+        for ids in user_ids:
+            fresh.extend(ids)
+            log.record(len(ids), [])
         # A previous decision and its resume instruction may be retired along
         # with observations. They cannot trigger another decision on their own.
         if log.mode == "confirm" and prompt > log.target and self.observations & log.eligible:
-            offer, remaining = log.proposal(len(self.gen) + len(log.pending))
+            offer, remaining = log.proposal(len(self.gen) + len(log.pending) + len(notice))
             if offer:
                 proposal = f"Target {log.target}. Release through {offer}, leaving about {remaining} tokens. "
                 ask = self.encode([dict(role="system", content=proposal + POLICY)], generation=True, private=True)
@@ -252,8 +289,9 @@ class Bridge:
                 fresh.extend(resume)
                 log.record(len(resume), [], protected=False)
         reply = Reply(self.codec, tools, stream)
-        answer, message, turn = self.append(fresh + self.gen, cap, False, reply)
-        self.record_reply(self.gen, answer)
+        prefix = notice + self.gen if notice else self.gen
+        answer, message, turn = self.append(fresh + prefix, cap, False, reply)
+        self.record_reply(prefix, answer)
         finish = "tool_calls" if "tool_calls" in message else "stop" if answer[-1] == self.codec.end else "length"
         usage = dict(prompt_tokens=turn["reused"] + turn["read"], completion_tokens=len(answer),
                      cached_tokens=turn["reused"])

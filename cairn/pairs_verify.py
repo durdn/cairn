@@ -87,6 +87,7 @@ def check_ranges(event, through):
             and 0 < event["pending"] < groups[-1][1], "unprotected prefix or pending tail")
     offset = removed = protected = 0
     expected = []
+    incoming = event["incoming"] if event["source"] == "silent" else 0
     done = False
     previous = ""
     for handle, size, eligible in groups:
@@ -102,17 +103,18 @@ def check_ranges(event, through):
                 expected.append([offset, offset + size])
             removed += size
             done = (handle == through if event["source"] == "model" else
-                    event["before"] - removed <= TARGET * 2 // 3)
+                    event["before"] + incoming - removed <= TARGET * 2 // 3)
         offset += size
     require(offset - event["pending"] == event["before"] and expected == event["spans"]
-            and (done or event["source"] == "host") and event["before"] - removed == event["after"]
+            and (done or event["source"] in ("host", "silent")) and event["before"] - removed == event["after"]
             and event["mapped_before"] >= event["mapped_after"] > 0, "unauthorized edit or group split")
     return protected - event["pending"]
 
 
-def trace_stats(events, mode, engine, interrupted, effort="off", *, gate=False):
+def trace_stats(events, mode, engine, interrupted, effort="off", *, gate=False, pilot=None):
     events = iter(events)
     start = next(events, {})
+    require(start.get("pilot") == pilot, "wrong or unexpected pilot")
     require(effort in ("off", "low") and start.get("effort", "off") == effort
             and start.get("reasoning_budget", 0) == (4096 if effort == "low" else 0),
             "wrong engine effort or budget")
@@ -135,6 +137,10 @@ def trace_stats(events, mode, engine, interrupted, effort="off", *, gate=False):
     closed = error = context = False
     if effort == "low":
         stats.update(reasoning=0, forced_closes=0, continuations=0, answer_tokens=0, peak_protected_at_edit=0)
+    if mode == "silent":
+        require(effort == "low" and (gate or pilot == "silent"), "unexpected silent policy")
+        stats.update(silent_cuts=0)
+    projected = incoming = None
     through = None
     last = None
     for event in events:
@@ -153,6 +159,11 @@ def trace_stats(events, mode, engine, interrupted, effort="off", *, gate=False):
         if kind == "pressure":
             require(event["projected"] > TARGET, "invalid target crossing")
             stats["pressure"] += 1
+            projected = event["projected"]
+            continue
+        if kind == "warning":
+            require(pilot == "guard" and 1 <= event["period"] <= 8 and event["tokens"] > 0,
+                    "invalid repetition warning")
             continue
         if kind in ("decision", "declined"):
             require(mode == "confirm", "control decision")
@@ -175,6 +186,10 @@ def trace_stats(events, mode, engine, interrupted, effort="off", *, gate=False):
         rev += 1
         require(not error and type(event["rev"]) is int and event["rev"] == rev, "revision gap or retry")
         if kind == "turn":
+            if incoming is not None:
+                require(event["read"] == incoming, "silent edit changed the incoming suffix")
+                incoming = None
+            projected = None
             decision = None
             last = "private" if event.get("private") else "public"
             require(all(type(event[k]) is int for k in ("reused", "read", "generated", "live", "repeat_reads"))
@@ -199,12 +214,17 @@ def trace_stats(events, mode, engine, interrupted, effort="off", *, gate=False):
             stats["finish"] = event["finish"]
         elif kind == "edit":
             after = event["after"]
+            if mode == "silent":
+                incoming = event["incoming"]
+                require(event["source"] == "silent" and type(incoming) is int and incoming > 0
+                        and projected == live + incoming and last == "public", "unjustified silent edit")
+            else:
+                require(mode == "confirm" and event["source"] in ("model", "host"), "unexpected KV policy")
             if effort == "low":
-                require(last == "decision" and decision is not None, "missing edit decision")
+                require(mode == "silent" or (last == "decision" and decision is not None), "missing edit decision")
                 stats["peak_protected_at_edit"] = max(stats["peak_protected_at_edit"], check_ranges(event, through))
                 last = "edit"
-            require(mode == "confirm" and event["source"] in ("model", "host")
-                    and type(after) is int and live == event["before"] > after > 0
+            require(type(after) is int and live == event["before"] > after > 0
                     and (live - after) % 4 == 0, "invalid KV edit")
             if decision is not None:
                 require(decision is (event["source"] == "model"), "decision and edit disagree")
@@ -225,16 +245,16 @@ def trace_stats(events, mode, engine, interrupted, effort="off", *, gate=False):
                 context_exhausted=context)
 
 
-def verify_gate(directory, engine, effort="off"):
+def verify_gate(directory, engine, effort="off", *, silent=False):
     evidence = {}
-    for mode in ("off", "confirm"):
+    for mode in (("off", "confirm", "silent") if silent else ("off", "confirm")):
         path = directory / mode / "trace.jsonl"
         events = list(lines(path))
         end = events.pop()
         require(end["event"] == "verified" and end["writes"] == 1, "unverified synthetic gate")
         stats = trace_stats([*events, dict(event="close", reason="normal")], mode, engine, False, effort, gate=True)
-        cuts = stats["host_cuts"] + stats["model_cuts"]
-        require(stats["retired"] == end["retired"] and (cuts > 0) == (mode == "confirm")
+        cuts = stats["host_cuts"] + stats["model_cuts"] + stats.get("silent_cuts", 0)
+        require(stats["retired"] == end["retired"] and (cuts > 0) == (mode != "off")
                 and end["rev"] == stats["turns"] + cuts + stats.get("continuations", 0) and stats["retries"] >= 1
                 and stats["write_proposals"] == 1 and events[-1]["event"] == "turn",
                 "synthetic gate failed")
@@ -280,7 +300,7 @@ def session_stats(path, model, public, interrupted, effort="off"):
     return dict(first_patch_s=first, compactions=compactions, assistant_messages=assistants, stop=stop)
 
 
-def verify_attempt(root, task, arm, engine, effort="off"):
+def verify_attempt(root, task, arm, engine, effort="off", *, pilot=None):
     tid, model = task["id"], ARMS[arm][0]
     run = root / "run"
     artifacts = run / "artifacts"
@@ -325,7 +345,8 @@ def verify_attempt(root, task, arm, engine, effort="off"):
     limit = "native output exceeds its byte bound" in (rec.get("stderr") or "").lower()
     trace = root / "worker/trace.jsonl"
     events = list(lines(trace))
-    stats = trace_stats(events, ARMS[arm][1], engine, timeout or limit, effort)
+    mode = "silent" if pilot == "silent" else ARMS[arm][1]
+    stats = trace_stats(events, mode, engine, timeout or limit, effort, pilot=pilot)
     cleanup = read(root / "cleanup.json")
     require(cleanup["pid"] == stats["pid"] and cleanup.get("worker_pid") == stats["worker_pid"]
             and cleanup["exited"] is True and cleanup["lease_free"] is True,

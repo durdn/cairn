@@ -19,7 +19,8 @@ class Ledger:
     """
 
     def __init__(self, target, context, mode="model"):
-        if type(target) is not int or not 0 < target < context or mode not in ("model", "guided", "confirm", "fifo", "off"):
+        if (type(target) is not int or not 0 < target < context
+                or mode not in ("model", "guided", "confirm", "silent", "fifo", "off")):
             raise ValueError("Invalid memory target, context or mode")
         self.target, self.context, self.mode = target, context, mode
         self.blocks = []

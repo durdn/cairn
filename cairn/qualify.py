@@ -11,8 +11,8 @@ from pairs import (HERE, NO_WINDOW, ARMS, cleanup, lines, prepare, require, save
 from pairs_verify import session_stats, trace_stats
 
 
-def cancel(folder, effort):
-    env = prepare(folder, "B", effort)
+def cancel(folder, effort, pilot=None):
+    env = prepare(folder, "B", effort, pilot=pilot)
     command = [sys.executable, "-B", "-u", str(HERE / "worker.py"), "--mode", "confirm"]
     with subprocess.Popen(command, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           text=True, encoding="utf-8", creationflags=NO_WINDOW) as child:
@@ -36,10 +36,12 @@ def cancel(folder, effort):
     cleanup(folder)
 
 
-def smoke(folder, timeout, effort):
+def smoke(folder, timeout, effort, pilot=None):
     arm = "A" if timeout else "B"
-    env = prepare(folder, arm, effort)
+    env = prepare(folder, arm, effort, pilot=pilot)
     model, mode = ARMS[arm]
+    if pilot == "silent":
+        mode = "silent"
     work = folder / "fixture"
     work.mkdir()
     (work / "source.txt").write_text("The code is AZURE-193.", encoding="utf-8")
@@ -66,7 +68,7 @@ def smoke(folder, timeout, effort):
     (folder / "aw.log").write_bytes(run.stderr)
     cleanup(folder)
     events = list(lines(folder / "worker/trace.jsonl"))
-    stats = trace_stats(events, mode, sha(ENGINE.read_bytes()), timeout, effort)
+    stats = trace_stats(events, mode, sha(ENGINE.read_bytes()), timeout, effort, pilot=pilot)
     if timeout:
         require(run.returncode and 598 < elapsed < 630 and b"native provider timed out" in run.stderr.lower()
                 and stats["turns"] == 1, "aw deadline did not interrupt a real session")
@@ -84,13 +86,16 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("out", type=Path)
     cli.add_argument("--effort", choices=("off", "low"), default="off")
+    cli.add_argument("--pilot", choices=("guard", "silent"))
     cli.add_argument("checks", choices=("cancel", "smoke", "timeout"), nargs="+")
     args = cli.parse_args()
+    if args.pilot and (args.effort != "low" or "timeout" in args.checks):
+        cli.error("pilot checks use low effort and support cancel and smoke")
     args.out.mkdir(parents=True, exist_ok=True)
     for check in args.checks:
         folder = args.out.resolve() / check
         if check == "cancel":
-            cancel(folder, args.effort)
+            cancel(folder, args.effort, args.pilot)
         else:
-            smoke(folder, check == "timeout", args.effort)
+            smoke(folder, check == "timeout", args.effort, args.pilot)
         print(check, "verified", flush=True)

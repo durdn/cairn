@@ -102,7 +102,7 @@ def exercise(engine, codec, mode, trace, folder, effort="off"):
     ask("Reply with just OK.", [])
     if writes != ["JASPER VIOLET"]:
         raise RuntimeError(f"Lost dependencies: {writes}")
-    if bool(engine.edits) != (mode == "confirm"):
+    if bool(engine.edits) != (mode in ("confirm", "silent")):
         raise RuntimeError("Missing or unexpected edit")
     trace("verified", writes=len(writes), retired=bridge.ledger.retired, rev=engine.rev)
 
@@ -111,9 +111,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("out", type=Path)
     parser.add_argument("--effort", choices=("low", "off"), default="off")
+    parser.add_argument("--silent", action="store_true", help="also qualify the silent eviction pilot")
     args = parser.parse_args()
+    if args.silent and args.effort != "low":
+        parser.error("--silent requires --effort low")
     guard_children()
-    for mode in ("off", "confirm"):
+    for mode in (("off", "confirm", "silent") if args.silent else ("off", "confirm")):
         folder = args.out / mode
         folder.mkdir(parents=True)
         with (folder / "trace.jsonl").open("x", encoding="utf-8") as file:

@@ -1,4 +1,4 @@
-"""Passive repetition diagnostics on the isolated desk and Zebench benchmark logs."""
+"""Repetition diagnostics and an opt-in warning for isolated Zebench trials."""
 import argparse
 from collections import Counter
 from hashlib import sha256
@@ -19,6 +19,30 @@ def verified(path, digest):
 
 def fingerprint(value):
     return sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).digest()
+
+
+WARNING = ("The same tool calls returned unchanged results three times in a row. "
+           "Use what you already learned. Choose a different next action, or finish if done. "
+           "Do not repeat a successful write.")
+
+
+class CycleGuard:
+    """Keep only digests of the last 24 observations. Warn once per uninterrupted cycle."""
+
+    def __init__(self):
+        self.window = []
+        self.active = None
+
+    def observe(self, action):
+        self.window.append(action)
+        self.window = self.window[-24:]
+        for width in range(1, len(self.window) // 3 + 1):
+            if self.window[-3*width:] == self.window[-width:] * 3:
+                first = self.active != width
+                self.active = width
+                return width if first else None
+        self.active = None
+        return None
 
 
 def tool_stalls(entries, events):

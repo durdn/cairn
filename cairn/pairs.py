@@ -108,8 +108,10 @@ def freeze(root, controls, gate, reverse, effort="off"):
     save(root / "plan.sha256", sha((root / "plan.json").read_bytes()))
 
 
-def prepare(root, arm, effort="off"):
+def prepare(root, arm, effort="off", *, pilot=None):
     require(effort in ("off", "low"), "unsupported effort")
+    if pilot is not None:
+        require(arm == "B" and effort == "low" and pilot in ("confirm", "guard", "silent"), "wrong pilot")
     root = root.resolve()
     model, mode = ARMS[arm]
     pi, worker, aw = root / "pi", root / "worker", root / "aw"
@@ -125,8 +127,12 @@ def prepare(root, arm, effort="off"):
     save(pi / "settings.json", dict(PI_SETTINGS, defaultModel=model.split("/")[1], defaultThinkingLevel=effort))
     extension = json.dumps((HERE / "pi-cairn.ts").as_posix())
     (pi / "extensions/cairn.ts").write_text("export { default } from " + extension + ";\n", encoding="utf-8")
-    return dict(os.environ, PI_CODING_AGENT_DIR=str(pi), PI_OFFLINE="1", CAIRN_ARM=mode, CAIRN_OUT=str(worker),
-                ALLWHEN_HOME=str(aw), CAIRN_EFFORT=effort, PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")
+    env = dict(os.environ, PI_CODING_AGENT_DIR=str(pi), PI_OFFLINE="1", CAIRN_ARM=mode, CAIRN_OUT=str(worker),
+               ALLWHEN_HOME=str(aw), CAIRN_EFFORT=effort, PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")
+    env.pop("CAIRN_PILOT", None)
+    if pilot is not None:
+        env["CAIRN_PILOT"] = pilot
+    return env
 
 
 def exited(pid):
@@ -165,8 +171,8 @@ def cleanup(root):
     require(free and done, "inspect worker/engine exit and lease 8791 before proceeding")
 
 
-def attempt(root, task, arm, engine, effort="off"):
-    env = prepare(root, arm, effort)
+def attempt(root, task, arm, engine, effort="off", *, pilot=None):
+    env = prepare(root, arm, effort, pilot=pilot)
     run = str(root / "run")
     def invoke(action, *args):
         with (root / (action + ".log")).open("xb") as log:
@@ -178,7 +184,7 @@ def attempt(root, task, arm, engine, effort="off"):
     finally:
         cleanup(root)
     invoke("grade", "--run-dir", run)
-    return verify_attempt(root, task, arm, engine, effort)
+    return verify_attempt(root, task, arm, engine, effort, pilot=pilot)
 
 
 def medium(pairs):

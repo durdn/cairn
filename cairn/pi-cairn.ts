@@ -18,7 +18,7 @@ const modes = new Map([["qwen4-off", "off"], ["qwen4-zap", "confirm"]]);
 type Stream = ReturnType<typeof createAssistantMessageEventStream>;
 type RawArguments = Map<string, { raw: string; serialized: string }>;
 
-function request(context: Context, cap: number, rawArgs: RawArguments, noTools: boolean) {
+function request(context: Context, cap: number, rawArgs: RawArguments, noTools: boolean, guard: boolean) {
   const messages = context.messages.filter(m => m.role !== "system").map(m => {
     if (typeof m.content !== "string" && m.content.some(block => block.type === "image")) {
       throw new Error("Cairn accepts text only.");
@@ -26,7 +26,10 @@ function request(context: Context, cap: number, rawArgs: RawArguments, noTools: 
     const content = typeof m.content === "string" ? m.content :
       m.content.filter(block => block.type === "text").map(block => block.text).join("\n");
     if (m.role === "user") return { role: "user", content };
-    if (m.role === "toolResult") return { role: "tool", tool_call_id: m.toolCallId, content };
+    if (m.role === "toolResult") return {
+      role: "tool", tool_call_id: m.toolCallId, content,
+      ...(guard && { observation: [m.isError, m.content] }),
+    };
     if (m.role !== "assistant") throw new Error("Unsupported Cairn transcript role.");
     const calls = m.content.filter(block => block.type === "toolCall").map(call => {
       // Pi stores parsed objects. Preserve even spelling and whitespace on the return trip.
@@ -210,7 +213,7 @@ export function managedCairn(workerPath = worker) {
         }
         const cap = Math.min(maxTokens, model.maxTokens, options.maxTokens ?? maxTokens);
         if (!Number.isSafeInteger(cap) || cap <= 0) throw new Error("Invalid Cairn token cap.");
-        const body = request(context, cap, rawArgs, options.toolChoice === "none");
+        const body = request(context, cap, rawArgs, options.toolChoice === "none", env.CAIRN_PILOT === "guard");
         const payload = (await options.onPayload?.(body, model) ?? body) as typeof body;
         if (!Number.isSafeInteger(payload.max_tokens) || payload.max_tokens < 1 || payload.max_tokens > cap) {
           throw new Error("Invalid Cairn payload token cap.");

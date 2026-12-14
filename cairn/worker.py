@@ -69,7 +69,7 @@ def handoff():
 
 
 @contextmanager
-def local(mode, out, cancelled, trace, *, parity=False, effort="off"):
+def local(mode, out, cancelled, trace, *, parity=False, effort="off", pilot=None):
     """The worker alone holds 8791, including handoff, load, generation and shutdown."""
     if not (RUNTIME / "bin/basalt.exe").is_file() or not PACK.is_file():
         raise FileNotFoundError("Missing Cairn binary or pack")
@@ -111,7 +111,8 @@ def local(mode, out, cancelled, trace, *, parity=False, effort="off"):
             trace("start", mode=mode, engine_sha256=binary, context=CONTEXT, target=TARGET,
                   effort=effort, reasoning_budget=LOW_BUDGET if effort == "low" else 0,
                   pid=engine.process.pid, worker_pid=os.getpid(), args=engine.args, seed=42,
-                  policy=[POLICY, RESUME] if mode == "confirm" else [])
+                  policy=[POLICY, RESUME] if mode == "confirm" else [],
+                  **({"pilot": pilot} if pilot else {}))
             yield engine, codec
         except Exception as exc:
             if cause:
@@ -155,8 +156,15 @@ def serve(mode, out, trace):
     effort = request.get("effort", "off")
     if effort not in ("off", "low") or effort != os.getenv("CAIRN_EFFORT", effort):
         raise ValueError("Unexpected thinking level")
-    with local(mode, out, cancelled, trace, effort=effort) as (engine, codec):
-        session = Bridge(engine, codec, mode, trace, effort=effort)
+    pilot = os.getenv("CAIRN_PILOT")
+    if pilot is not None:
+        if (pilot not in ("confirm", "guard", "silent") or mode != "confirm" or effort != "low"
+                or not out or os.getenv("CAIRN_ARM") != "confirm"):
+            raise ValueError("Invalid benchmark treatment")
+        if pilot == "silent":
+            mode = "silent"
+    with local(mode, out, cancelled, trace, effort=effort, pilot=pilot) as (engine, codec):
+        session = Bridge(engine, codec, mode, trace, effort=effort, guard=pilot == "guard")
         while request is not None:
             if isinstance(request, Exception):
                 raise request

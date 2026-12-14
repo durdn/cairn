@@ -10,7 +10,8 @@ from boundary import check_receipts, prefill, reconstruct
 import desk_protocol as desk
 from engine import Engine, low_reply
 from gate import exercise, TOOLS
-from pairs_verify import check_low, sha
+from pairs_verify import check_low, sha, trace_stats
+from stalls import WARNING
 from worker import Codec, RUNTIME, PACK
 
 
@@ -48,7 +49,8 @@ class Script:
             assert 4 <= start < end <= before-4 and start % 4 == end % 4 == 0
             self.live -= end - start
         self.rev += 1
-        self.edits.append(dict(before=before, after=self.live))
+        self.edits.append(dict(before=before, after=self.live, ms=1, spans=[list(s) for s in spans],
+                               mapped_before=before, mapped_after=self.live))
 
 
 @unittest.skipUnless(PACK.is_file(), "needs local Qwen4 tokenizer")
@@ -105,6 +107,57 @@ class Protocol(unittest.TestCase):
         engine.process.poll.return_value = 1
         with self.assertRaisesRegex(RuntimeError, "lost"):
             run()
+
+    def test_silent_exact_reuse_and_protected_sources(self):
+        replies = ["", *(f"</think>{s}" for s in [
+            xml("read", path="archive"), xml("read", path="status"),
+            xml("write", path="result.txt", content="JASPER VIOLET"), "OK"])]
+        engine = Script(self.c, replies)
+        events = [dict(event="start", mode="silent", engine_sha256="hash", context=262144,
+                       target=32768, effort="low", reasoning_budget=4096, pid=1)]
+        def trace(event, **fields):
+            events.append(dict(event=event, **fields))
+        with TemporaryDirectory() as folder:
+            exercise(engine, self.c, "silent", trace, Path(folder), "low")
+        self.assertEqual(events.pop()["event"], "verified")
+        trace("close", reason="normal")
+        def verify():
+            return trace_stats(events, "silent", "hash", False, "low", gate=True)
+        stats = verify()
+        self.assertEqual((stats["silent_cuts"], stats["private_turns"], stats["retries"]), (1, 0, 1))
+        self.assertGreater(stats["retired"], 40000)
+        self.assertNotIn("Private memory", self.c.tok.decode(sum(engine.inputs, [])))
+        edit, = [e for e in events if e["event"] == "edit"]
+        self.assertEqual(sum(b[2] for b in edit["groups"]), 1)
+        self.assertEqual(events[events.index(edit)+1]["reused"], edit["after"])
+        for field in ("after", "incoming"):
+            edit[field] += 4
+            with self.assertRaises(ValueError):
+                verify()
+            edit[field] -= 4
+        edit["groups"][-1][2] = True
+        with self.assertRaisesRegex(ValueError, "pending tail"):
+            verify()
+
+    def test_guard_warning_once_and_unchanged_public_transcript(self):
+        for guard in (True, False):
+            engine = Script(self.c, [xml("read", path="north")] * 5 + ["done"])
+            events = []
+            bridge = Bridge(engine, self.c, "confirm", lambda k, **kw: events.append((k, kw)), guard=guard)
+            messages = [dict(role="user", content="start")]
+            req = dict(system="tester", messages=messages, tools=TOOLS, max_tokens=256)
+            for i in range(5):
+                call = bridge.receive(req, lambda _: None)["message"]
+                result = dict(role="tool", content="ok", tool_call_id=call["tool_calls"][0]["id"],
+                              observation=[False, [{"type": "text", "text": "ok"}]])
+                messages.extend([call, result])
+            self.assertEqual(bridge.receive(req, lambda _: None)["message"]["content"], "done")
+            self.assertEqual([i for i, ids in enumerate(engine.inputs) if WARNING in self.c.tok.decode(ids)],
+                             [3] if guard else [])
+            self.assertEqual([kw["period"] for k, kw in events if k == "warning"], [1] if guard else [])
+            self.assertNotIn(WARNING, json.dumps(messages))
+            self.assertEqual(engine.rev, 6)
+            self.assertEqual(bridge.ledger.live, engine.live)
 
     def test_control_token_text(self):
         bridge = Bridge(Script(self.c, []), self.c, "off", None)
