@@ -1,5 +1,9 @@
 # Resume Cairn · Selective memory editing
 
+**Start with the [Harlan reviewer re-ramp](RERAMP.md).** The next proposed
+step is an offline CPU replay of four synthetic cases. The benchmark
+instructions below preserve earlier evidence. No GPU work is scheduled.
+
 **RTX11, 14 December 2026 · stopped at 19:16 CET.** The GPU was released.
 There are 13 verified low-thinking pairs, no incomplete arm and a
 `pause-after-pair` marker. Keep it in place. The operator redirected
@@ -121,7 +125,7 @@ The plan and its hash stay immutable. `verification-at-pause.json` records the g
 
 Check the active Rex tabs, `nvidia-smi`, lease 8791 and operator availability again. The earlier SeedVR2 session finished before this study. Do not displace other workloads. Run a single managed engine with hidden Windows children. If parallel help is needed, use `aw-agents`. Check the five-hour Claude allowance with `harlan` before delegating to Claude. The original helper tabs used Codex and have stopped.
 
-Use benchmark-only agent directories and synthetic or isolated source fixtures. The [new study](RERAMP.md) requires its own settings, controls and verifier. Leave the original hashes and results untouched.
+Use benchmark-only agent directories and synthetic or isolated source fixtures. The [archived study](ZEBENCH-PLAN.md) requires its own settings, controls and verifier. Leave the original hashes and results untouched.
 
 ## Optional continuation of the old thinking-off baseline
 

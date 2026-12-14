@@ -1,5 +1,13 @@
 # Cairn worklog and handoff
 
+## 14 December 2026 · Refocus on session review
+
+The [new re-ramp](RERAMP.md) uses Harlan's project-scoped evidence to
+test whether a reviewer can catch forgotten constraints across sessions.
+Begin with synthetic replay and a rules baseline. The [earlier plan](ZEBENCH-PLAN.md)
+remains available for interpreting the coding and endurance results.
+This is a proposal. No reviewer or capture hook was installed.
+
 ## 14 December 2026 · Second GPU window, 17:54–19:16 CET
 
 - Restored all runtime pins in isolated checkouts. Pair 10 passed the
@@ -73,7 +81,7 @@ At this point the nine-pair benchmark was paused in its original checkout.
 
 ## 14 December 2026 · Selective memory editing
 
-The [revised plan](RERAMP.md) prioritizes selective retention and retrieval.
+The [revised plan](ZEBENCH-PLAN.md) prioritized selective retention and retrieval.
 The [offline trace check](INTERIM.md#check-the-offer-timing) found zero acceptances
 in 654 desk offers. All 12 cuts came from the host. The last four offer periods
 began with stale receipts. Separate the prompt from the edit, test low thinking

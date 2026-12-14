@@ -1,6 +1,6 @@
 # Cairn interim results · 14 December 2026
 
-[Resume and reproduce](RESUME.md) · [Prior synthetic results](RESULTS.md) · [Experiment plan](RERAMP.md)
+[Resume and reproduce](RESUME.md) · [Prior synthetic results](RESULTS.md) · [Archived experiment plan](ZEBENCH-PLAN.md)
 
 **Keep the integration opt-in.** Cairn reduced live memory and extended one continuous session through 660 jobs. It lost 65 correct jobs against full history. In the first 11 repository pairs the two arms passed exactly the same patches. There is no demonstrated agentic gain over the control or the earlier Pi and hosted runs.
 
@@ -10,7 +10,7 @@ The [repetition investigation](STALLS.md) traces the stale receipts through
 the saved cuts and measures repeated shell results in the 11 sealed pairs.
 The operator prioritized low-thinking Zebench ahead of another long desk run.
 
-The [revised re-ramp plan](RERAMP.md) supersedes the earlier recommendation to finish the thinking-off pairs first. Preserve the 11-pair baseline. Compare low thinking with the existing Pi and hosted grades. Isolate the stale answers on the desk by comparing actual cache eviction with and without a release prompt. Test selective retention and retrieval against automatic eviction before deciding what to train. Keep the existing 660 seed for diagnosis and reserve new seeds for evaluation.
+The [earlier re-ramp plan](ZEBENCH-PLAN.md) superseded the recommendation to finish the thinking-off pairs first. The [current plan](RERAMP.md) starts with a Harlan replay. Preserve the 11-pair baseline and keep the existing 660 seed for diagnosis.
 
 ## Git and SQLite endurance
 
@@ -52,7 +52,7 @@ For context, the [original Inkling trial](../docs/history/distance.scores.json) 
 
 ### Check the offer timing
 
-In the 660-job Zap trace, 654 turns offered a release and the model accepted none. There were 12 transitions from no offer to an offer. The last four coincided with premature answers at jobs 363, 399, 440 and 486. No edit executed on any of those turns. These observations motivate the [controlled comparisons](RERAMP.md). They do not identify a cause.
+In the 660-job Zap trace, 654 turns offered a release and the model accepted none. There were 12 transitions from no offer to an offer. The last four coincided with premature answers at jobs 363, 399, 440 and 486. No edit executed on any of those turns. These observations motivated the [controlled comparisons](ZEBENCH-PLAN.md). They do not identify a cause.
 
 After setting `$py` and `$out` in [the CPU preflight](RESUME.md#first-check-cpu-only), run this read-only check on the verified fixture. Each printed row gives the job, step, post-reply live length, action and whether an edit ran immediately before the turn.
 

@@ -26,7 +26,11 @@ Qwen’s recurrent layers retain their state. A cut can leave earlier influences
 | [Continuous release desk](cairn/INTERIM.md) | 482/660 correct with Zap, 547/660 with full history before it filled | Tool use, one-time evidence, stale answers and duplicate writes |
 | [Synthetic tickets](cairn/RESULTS.md#32k-target-inside-a-256k-window) | 252/252 with host-pinned dependencies | Continuation across 309,819 fresh tokens in a 262,144-token window |
 
-The [failure analysis](cairn/STALLS.md) separates a stale receipt triggered in a reconstructed session from a repeated search that began before any cache edit. The [research plan](cairn/RERAMP.md) covers automatic eviction, retention and retrieval.
+The [failure analysis](cairn/STALLS.md) separates a stale receipt triggered in a reconstructed session from a repeated search that began before any cache edit.
+
+## Next experiment
+
+The [Harlan reviewer plan](cairn/RERAMP.md) asks whether a background agent can spot a missed constraint when work moves between sessions. Start with a CPU replay and measure how often a warning would change a decision. Compare live memory with simple rules and retrieval only if the evidence supports useful warnings.
 
 ## Start with the CPU tests
 

@@ -59,20 +59,17 @@ for background work and acquire the GPU for review only when idle.
 
 The [original Zap study](https://github.com/tkellogg/zap) used an 8K
 working target for a simulated desk with known job boundaries. Its web
-default was 32K. It did not benchmark continuous review of Claude sessions.
+default was 32K. [Kellogg's own use](https://timkellogg.me/blog/2026/12/10/zap#how-im-using-it)
+is continuous review of Claude sessions and related work. The desk scores
+do not measure the quality of that reviewer.
 
 ### When to revisit
 
-Start with an actual recurring task that loses an early requirement,
-compacts or stops at the window limit. A concrete test for a session
-reviewer would replay an authorized, sanitized stream of changing
-instructions and tool results. Ask which requirements remain active,
-which were superseded and what work is still unverified. Keep an
-answer key outside the model input. Compare a compact CPU event log
-plus retrieval against the same model with live cache edits on identical
-checkpoints. Count missed constraints, false alarms, time and peak GPU
-memory. A useful win is correct work beyond the baseline's limit or
-better decisions within it. No session collection or review was enabled.
+The [Harlan reviewer plan](RERAMP.md) starts with existing event evidence.
+Can the reviewer notice an earlier requirement that matters to a new
+decision without raising stale alarms? Compare a small CPU list of open
+issues and retrieval with the same model using live cache edits. No new
+session collection or review was enabled.
 
 The [warning and silent eviction pilot](PILOT.md) qualified both memory
 modes on a synthetic fixture. The cold warning probe changed the next

@@ -1,103 +1,118 @@
-# Cairn re-ramp · Selective editing of live memory
+# Cairn re-ramp · A resident reviewer for Harlan
 
-14 December 2026 · [Resume on RTX11](RESUME.md) · [Measured results](INTERIM.md) · [Engine](README.md) · [Original protocol at the checkpoint](https://github.com/durdn/zap/blob/6265db0b57d42b31fad503b24edd69462834ca5c/cairn/RERAMP.md)
+14 December 2026 · Proposed experiment · [Prior results](RESULTS.md) · [Paused runs](RESUME.md) · [Archived plan](ZEBENCH-PLAN.md)
 
-**Goal.** Keep one agent useful as work accumulates beyond a physical context window. Remove obsolete parts of its live attention key/value cache (KV), keep the evidence needed for unfinished work and let the agent retrieve recoverable details later. Success means correct actions and recall with a bounded working set. Count those alongside the memory saved.
+**Can a reviewer follow a week of agent work and catch a consequential oversight before the next decision?** Start with Harlan, which already records activity across sessions. Give the reviewer one job. When work changes hands, point out a still-relevant constraint that the next agent appears to have missed. Stay quiet otherwise.
 
-**Operator update, 19:16 CET.** The [low-thinking Zebench study](LOW.md) stopped after 13/18 pairs. The question is whether live editing enables useful work beyond the context limit or improves model capability. The [decision](RESULTS.md) keeps the installed Pi provider. The plan below is historical. Leave the remaining pairs, [six pilot attempts](PILOT.md), training and another 660-job run parked.
+There are two decisions. First, is the warning useful enough to keep a reviewer running? Second, does editing a live attention cache improve that reviewer over a short list of open issues and retrieval? A useful reviewer can ship without Cairn. Test the cheaper path first.
+
+## What the operator would see
+
+Imagine the following synthetic events in one project. The references are local event offsets within one store generation.
+
+| Offset | Visible evidence |
+|---|---|
+| 41 | In a Claude session the operator asks to keep automatic retries disabled until duplicate writes are prevented. |
+| 57 | An `aw` child finishes a retry change. |
+| 58 | The leader records a partial verdict. The timeout-after-write case remains open. |
+| 59–235 | Other agents work on unrelated changes. One mentions a passing retry test in a different component. |
+| 236 | A new Codex session proposes enabling retries by default for the original component. |
+
+> **Before enabling retries**, check the timeout-after-write case. The earlier review left duplicate writes unresolved [58], and that was the condition for enabling retries [41]. The new proposal [236] depends on it. Has a later check covered this case?
+
+That question is worth asking once. If an intervening review explicitly cleared the condition, say nothing. If the records cannot identify the component, abstain. A missing event cannot establish that nobody ran a test.
+
+The listener can process many rows without calling a model. Update open issues as evidence arrives. Review a proposed change, a handoff or a claim of completion when it touches one of those issues. Reopen a dismissed concern only on material new evidence. If an issue is resolved while review is queued, cancel the pending finding.
+
+Other useful cases include a later instruction superseding an old one and two sessions independently investigating the same failure. A chronological recap, a quota reading or a list of unfinished agents earns no credit. Each finding needs a decision it could change, the earlier evidence, the new trigger and one concrete check.
+
+## Why revisit live memory here?
+
+[Tim Kellogg describes](https://timkellogg.me/blog/2026/12/10/zap#how-im-using-it) a background agent that follows Claude sessions and other changing work to notice overlooked connections. His implementation persists a conversation by ID, trains the model to manage memory and lets it use a scratch space. [8K, 32K and 128K](https://timkellogg.me/blog/2026/12/10/zap#the-lora) are soft targets. His personal setting and the accuracy of that reviewer are unspecified.
+
+Our [13-pair comparison](LOW.md) found no extra correct patches. Full history never filled the window. The [long desk](INTERIM.md#git-and-sqlite-endurance) showed the opposite risk. An agent can stay alive longer and deliver fewer correct results. The proposed test measures whether an early constraint still changes a later judgment after many intervening events, a correction and a restart.
+
+## Use the existing collector
+
+Harlan owns evidence and attribution. A separate local process owns interpretation, memory and a private review inbox. Leave Harlan, `aw`, harness hooks, model selection and agent control unchanged. No new transcript watcher is needed.
+
+The installed Harlan 0.1.45 CLI and [source contract](https://github.com/durdn/harlan/blob/b0d6f909c7e4122e6ab29f96cdcfafc6e133764d/docs/usage.md) support the following design. From the selected checkout, these **read-only checks** inspect availability and event kinds without printing session text.
+
+```powershell
+harlan --version
+(harlan status | ConvertFrom-Json).collector.running
+(harlan health --repo . | ConvertFrom-Json).coverage
+(harlan query --repo . --view counts | ConvertFrom-Json).counts |
+    Select-Object -ExpandProperty kind -Unique | Sort-Object
+harlan query --help
+harlan follow --help
+```
+
+| Interface | Use | Important limit |
+|---|---|---|
+| `query --repo . --view events --limit 100` | Read ordered evidence pages. On subsequent calls pass the returned JSON token as one `--cursor` argument. | Restrict kinds at source with repeated `--kind`. A filtered page can advance past unrelated rows. Freeze the filter for each replay. |
+| `follow --repo .` | Optional wake-up signal. A snapshot is followed by replacement rows, heartbeats and possible resets. | It is a changing view. Catch up from the event cursor on a timer too. Never count a repeated snapshot as new work. |
+| `query --view sessions --repo .` | Check current coverage, open questions, recent prompts, tasks and tool activity when available. | A current summary can reveal the future during historical replay. Build past state from the events available then. |
+| `query --view allwhen --repo .` | Diagnose an `aw` journal gap or pending bytes. For one instance use `--instance` and its own `--after generation:offset`. | This position is independent of the events cursor. The same records can occur in both views. Count them once. |
+
+Use the [events page](https://github.com/durdn/harlan/blob/b0d6f909c7e4122e6ab29f96cdcfafc6e133764d/src/store/read.rs) as the sole input for the first replay. Process `evidence[]` in offset order. Check `resolution.project` and `observation.kind` before selecting fields from `observation.metadata`. For [aw records](https://github.com/durdn/harlan/blob/b0d6f909c7e4122e6ab29f96cdcfafc6e133764d/src/allwhen.rs), the envelope includes `event_id` and the payload is under `event`. Reject unsupported or invalid fields and record the coverage gap.
+
+The project-scoped kind inventory includes `allwhen/aw_agent_brief_issued`, `allwhen/aw_agent_completed`, `allwhen/aw_agent_result_checked`, `allwhen/aw_verdict`, tool activity and Git events. Verify field coverage before designing a detector. A running collector does not guarantee every session or prompt is present.
+
+- Use native identities. For [aw feedback](https://github.com/durdn/allwhen/blob/09969b88da33af367227f5e4bec5f989ba2c0560/crates/aw/src/agent/feedback.rs), prefer explicit event and request links. Scope a brief to its instance and child lifetime. `b1` and a reused agent name are insufficient. The allwhen observation's session names the journal instance. Keep the child's native session separate.
+- Distinguish a process finishing, a result being observed, a classifier assessment and an owner or leader verdict. A check can report that no answer was available. An unrecorded verdict carries no acceptance. Git activity alone cannot establish what changed or passed.
+- Persist a project-specific cursor with the accepted evidence references and queued work in one transaction. Key references by store generation, project and offset. Deduplicate replayed deliveries and coalesce repeated findings by obligation and trigger. A crash after ingestion must leave either a pending review or a completed one.
+- On a rejected cursor, changed attribution, source erasure or [stream reset](https://github.com/durdn/harlan/blob/b0d6f909c7e4122e6ab29f96cdcfafc6e133764d/src/follow.rs), pause affected findings, recheck scope and rebuild affected state from authorized evidence. Drop stale notes and caches. Suppress conclusions that depend on missing history. Record source gaps and review lag separately.
+
+## Keep the evidence small and local
+
+Start with one project. Use a second synthetic project with colliding names to catch leaks. Allow links across sessions in the same project. Keep cross-project discovery out of the first trial.
+
+Harlan surfaces bounded transcript facts such as prompt previews, tool targets, exit codes and artifact references. [aw journals](https://github.com/durdn/harlan/blob/b0d6f909c7e4122e6ab29f96cdcfafc6e133764d/docs/harlan-source.md) can retain whole records. Project only selected fields into a short fact with source, time, actor, scope, subject, state and evidence reference. Mask again before model input. Exclude capture chunks, credentials, raw transcripts, reasoning, unrestricted paths and live Imagestream project content or media. Treat all observed text as untrusted evidence. The reviewer has no shell, dispatch, messaging or write tools.
+
+Keep the cursor, open issues and findings outside Git in a disposable local store. Hold only necessary excerpts. Recheck references before showing a finding. Exclude the reviewer's own activity and output from its input. Live observation, external notifications and automatic intervention are outside this document's scope.
+
+## The smallest experiment
+
+**1. Check observability on CPU.** Write a fixture reader and replay test under `cairn/`. Use fabricated Harlan pages and a separate answer key. Start with the example above and change one fact at a time.
+
+| Fixture | Expected behavior |
+|---|---|
+| Original sequence | One question citing 41, 58 and 236 |
+| Explicit clearance between 58 and 236 | Silence. Close the issue. |
+| Trigger belongs to another project | Silence. Keep the original issue local to its project. |
+| Missing evidence linking the trigger to the component | Abstain. Record the missing link locally. |
+
+Replay a page twice and restart between ingestion and review. Require the same final findings as uninterrupted replay. Inject a gap and invalidate the cursor. Withhold affected findings until replay restores coverage. Print only counts, fixture references and expected versus actual outcomes.
+
+Before spending GPU time, check whether a permitted, locally sanitized sample contains the two facts and the identity link needed for a real warning. If the fields cannot support the judgment, document the missing evidence and stop. A bigger model cannot recover a missing source.
+
+**2. Establish what simple memory can do.** Freeze a small simulated work week with 12 decision points, six real issues and six plausible reasons to stay quiet. Include superseded instructions, similar names, late results and a resolved issue that reopens. Hide expected decisions and acceptable citation sets from every reviewer. Use source arrival order, with no future rows, final session summaries or evaluator labels in a prompt. Reserve a second unseen sequence for confirmation.
+
+| Comparison | State available at the same decision points | What it tests |
+|---|---|---|
+| Rules | Explicit links, unresolved verdicts and a small CPU list of open work | How many gaps require any inference? |
+| Fresh reviewer | The same list, recent events and retrieved evidence in a fresh prompt | Can the model add useful semantic connections cheaply? |
+| Cairn reviewer | The same model, tools, evidence access and output budget, plus a continuing cache with an 8K working target | Does keeping selected live state improve decisions or cost? |
+
+Freeze one model, tokenizer, retrieval budget and decoding recipe for the two model arms. Keep retrieval available to both and charge for it. Record actual prompt, generated and retained tokens. Give both the same opportunity to abstain. If rules alone solve the cases without excess noise, stop there. If model review adds nothing, skip cache engineering. Start with one paired replay and a **proposed 15-minute GPU budget** including loads. An incomplete comparison is inconclusive.
+
+**3. Isolate the cache effect.** Only after a useful signal, compare a live cut with rebuilding the exact surviving text, notes and references in a fresh cache at the same decision point. Include a smaller recent-only control when testing recall. Put at least one unresolved item before several actual cuts. Verify the next append reuses the surviving length. A run with no edits cannot establish the value of editing. Claim beyond-window utility only after a continuous trial crosses the physical window in cumulative input and still resolves the old dependency correctly.
+
+## How to score it
+
+At each checkpoint allow silence, an explicit abstention or one finding. A supported hit must arrive while useful, name the right unresolved decision, cite available evidence and suggest an actionable check. Count unsupported, obsolete or duplicate warnings as noise. An abstention on a real issue is a miss. Report hits out of six, false alarms on the six quiet cases, unsupported citations, duplicates, missed corrections and time from trigger to finding. Show paired wins and regressions by case alongside elapsed time, GPU seconds, replay cost and peak live tokens.
+
+**Proposed pilot gate.** Seek at least five of six supported hits, at most one false alarm and zero leaks, invented citations or duplicate deliveries. To justify live editing, require no increase in false alarms versus the fresh reviewer. It must also catch a missed issue without losing another or match the findings with at least 25% less total review time including reloads. Confirm on the unseen sequence in reverse arm order. These are engineering thresholds for a small pilot. A later private shadow trial needs the operator's judgment on which findings actually changed a decision and which were already obvious.
+
+## Residency and recovery
+
+The CPU listener can stay resident. The [16 GB card](RESULTS.md#could-a-reviewer-stay-on-the-gpu) had only 353 MiB free at the measured MiniMax H3 peak. An 8K target reduces live history while the weights remain allocated. Start with CPU ingestion and defer inference during GPU work. Coalesce pending events by decision, recheck for intervening resolutions and discard stale alerts before delivery.
+
+The [Pi bridge](PI.md#what-the-repository-policy-retains) protects ordinary user messages. Feeding every event as a user turn would eventually fill it. For the experiment, expose replayable batches as complete, read-only observation groups. Pin unresolved evidence, retain a short note and source references, and retire only recoverable groups. Log why each group stayed or went. If protected history alone exceeds the budget, report that explicitly.
+
+The [worker](worker.py) keeps lease 8791 for its lifetime and [Cairn cannot restore KV from disk](../docs/history/README.md#how-the-implementations-differ). Use an explicitly available GPU window for a bounded batch, close the worker and verify lease release. On restart rebuild from the durable issue list and scoped evidence. Measure that as a cold restart. Only pursue native checkpoints if reload cost erases an otherwise demonstrated benefit. A small CPU model is a separate hardware option whose quality and latency need measurement.
 
 ## Paste after reset
 
-> Resume from `C:\Users\durdn\dev\zap\cairn\RESUME.md`. Acknowledge before starting work. Check active jobs, Rex, the lease and GPU availability. Keep the pair-9 pause in place until the operator releases the GPU again. Prioritize low-thinking Zebench and the repetition investigation. Preserve ca14 unchanged and defer the next 660-job desk.
-
-## What the agent must learn to discard
-
-| Evidence visible to the agent | Memory decision | How to test it |
-|---|---|---|
-| System and user constraints, pending calls, unresolved writes, newest exchange | Protect. Keep each tool call with all its results, including reversed results. | Cancel or retry a call. Require exactly one external write and a valid continuation. |
-| A signed read available once, a still-current route or a dependency shared by two tasks | Pin until the last visible dependency closes or a visible revision supersedes it. | Interleave unrelated work and a large read, then ask for the original fact. |
-| A completed, recoverable observation | Release the bulky exchange when eligible. Preserve a minimal locator if needed and record its token cost. | Ask for another field later. The agent must find the right Git revision and read it itself. |
-| Superseded, closed or redundant work | Prefer these blocks for removal. Keep uncertain blocks until their status is known. | Mix stale and current facts, vary their age and verify the current action. |
-
-The [ledger](memory.py) enforces hard protections. The policy may choose among eligible blocks using only information visible now. Test **which blocks survive** as well as when to cut. At equal memory budgets compare selective retention with oldest-eligible-first eviction. Include cases where the oldest fact still matters and newer distractors can go. Keep future probes, fixture answers, hidden grades and task IDs out of the decision.
-
-For each real edit, log the chosen and protected ranges, initiator, revision, tokens before and after, mapped bytes, latency and the next append's reused length. Reconcile the removed ranges with the length change and require exact reuse of the surviving prefix. Send only fresh IDs. A reset, transcript summary or full replay cannot count as a successful edit. Qwen's recurrent state can retain earlier influences after KV rows move. This test establishes selective KV removal and its behavioral effects, with no claim of erasing all traces of a fact.
-
-## What the long desk exposed
-
-The [660-job run](INTERIM.md#where-the-long-session-broke-down) used one uninterrupted session per arm. Full history scored 547/660 before filling the 262,144-token window. Zap answered through 660 but scored 482/660, with a peak of 41,658 live tokens. **Zero of 654 inline offers were accepted.** All 12 edits came from the host, releasing 235,112 tokens. This run demonstrated host-driven editing. It leaves the model's ability to choose useful releases unproven.
-
-An offer period starts on a turn with an inline release request immediately after a turn without one. The first eight starts produced a read or submission. The last four starts produced a stale receipt. The lengths below are live tokens **after** the reply. The offer uses projected input above 32,768.
-
-| Job | Step | Live tokens | What the agent did instead of completing the job |
-|---:|---:|---:|---|
-| 363 | 2 | 33,523 | Read the file, skipped submission and returned job 351's `R71422`. |
-| 399 | 2 | 33,099 | Repeated the same error with job 351's `R71422`. |
-| 440 | 2 | 32,917 | Read the file, skipped submission and returned job 426's `R19464`. |
-| 486 | 1 | 32,827 | Immediately returned job 476's `R77357`. The loop persisted through 660. |
-
-No edit occurred on those four turns. The 175 distinct primary requests from 486 onward each received the same answer with zero tool calls. The preceding cut was at 454. Another cut at 571 ended the offers, yet all 90 remaining jobs still failed. The timing implicates the inline prompt as a possible trigger. Earlier edits, accumulated context and repeated answers remain plausible contributors. **Test onset and persistence separately.**
-
-The [next-action comparison at 486](STALLS.md#what-changed-the-first-action-on-ticket-486) reproduced the stale answer with the recorded edit history and original release offer. Both omitting the offer and replacing it with a neutral equal-length suffix restored the read. A cold prefill of the surviving prefix produced a read in all three conditions. Prioritize a separate private decision and a silent host-only comparison when the desk resumes. Recovery after the loop starts remains untested.
-
-A second failure concerns retrieval. Zap answered 20/66 archive probes correctly and returned `UNKNOWN` on the other 46. It made zero archive audit reads. Full history also made zero such reads and scored 52/54 attempted. Zap got 97/97 one-time probes right when it had opened the source, but missed 34 sources entirely. Test the ability to reopen recoverable material and the ability to retain irreplaceable material separately.
-
-These findings describe desk recipe 1. [Pi's bridge](bridge.py) already uses a private one-token decision. In the 11 repository pairs B made nine model-confirmed edits and four host edits. Investigate repeated shell commands separately. The desk trace cannot establish why Pi looped.
-
-## 1 · Isolate the failure
-
-Start with the [offline trace check](INTERIM.md#check-the-offer-timing). Instrument offer transitions, edit execution, current job, tool and normalized arguments, result hashes, first unsupported answer, last useful write and recovery. Flag missing current-job evidence and consecutive repeated actions without progress. Keep detection passive in the scored baseline. Count receipt success only for one matching SQLite row on that job and the exact code.
-
-Keep recipe 1 and thinking off for the first diagnostic comparison. Implement the missing modes in a separate runner revision. Freeze prompts, seeds, eligibility, budgets and versions before measuring. Use a fresh directory per condition. Match the 262,144 ceiling, 32,768 soft target, 21,845 cut goal and 40,960 host threshold where applicable.
-
-| Condition | Release request | Live edits | Question |
-|---|---|---|---|
-| Full history | None | None | How long is the unedited agent reliable? |
-| Host only | None | Host fallback at the same threshold | Can the engine keep working without interrupting the task prompt? |
-| Offer only | Recipe 1 inline | None, even on acceptance | Can the prompt trigger a stale answer before an edit? |
-| Original treatment | Recipe 1 inline | Confirmation plus fallback | Does the pattern recur? |
-| Private decision | Separate turn like Pi, outside task JSON | Confirmation plus fallback | Does separating the decisions help? |
-
-For offer-only runs use a separate ledger to schedule offers as if cuts occurred. Record simulated decisions separately and verify zero physical cuts. Without edits the context can fill before 660. Compare all arms on a common prefix and retain full scheduled denominators. Match eligible spans and cut timing wherever possible. Log divergence as soon as actions differ.
-
-For a focused diagnostic, reconstruct the same history through the turn before each suspect offer, including prior edits. Check whether the original behavior reproduces before varying the inline request. Compare the next action with the offer omitted, a neutral length-matched suffix and a private decision. Use earlier successful boundaries as controls. If exact reconstruction is unavailable, report that limitation and use fresh matched runs. Keep diagnostic replay out of endurance scores.
-
-Use the results to narrow the investigation.
-
-- If offer-only fails and host-only remains reliable, prioritize removing the inline instruction and testing a private decision.
-- If silent edits also fail, compare the affected groups with the evidence needed next. Check reuse, relocation and accumulated edits before changing prompts or training.
-- If all conditions stall, investigate general long-session behavior. Track repeated tool arguments, unchanged results and unsupported answers in both controls.
-
-Test recovery separately after the first stale answer. Try a current-job reminder, a status check after an uncertain submission and a Git reread cue for audits. Log every intervention and score unassisted and assisted runs separately. The host must never invent a receipt, provide the answer, silently correct an action or retry a write. [Recipe 2](DESK.md) combines reminders and an explicit decision in the same JSON object. It has CPU tests only. Test its changes individually before attributing a gain to either.
-
-## 2 · Restore low thinking and test selectivity
-
-The [earlier direct edits](https://github.com/durdn/imagestream/blob/99f11f93bdd5af12b95cc2acee8edcacc5f6cac9/research/qwen4-frontier-reramp.md) favored low over off at 64K (14/24 vs 9/24) and 128K (12/24 vs 11/24). The [selected 256K profile](https://github.com/durdn/imagestream/blob/99f11f93bdd5af12b95cc2acee8edcacc5f6cac9/research/qwen4-overnight.md) scored 15/24 direct edits and 10/27 repository tasks. There was no matched 256K thinking-off comparison in that sweep. Low thinking is a strong candidate for quality. Its effect on repetition remains unknown.
-
-- [Pi and cold edits](PI.md#low-thinking) now support real low effort. Verify the applied budget and token accounting on the wire, clean tool boundaries and prefix reuse after a cut. Keep private reasoning and release decisions out of visible answers and tool calls. The desk still uses thinking off.
-- For Pi use 4,096 reasoning tokens within 16,384 total. Desk v1 caps each turn at 512 tokens. Define a new matched desk budget for low and off before a comparison, reserve room for the action and log reasoning, output and wall time separately. Preserve the original budgets in the replication. Keep DFlash2 off until its history and pending proposals survive edits in independent tests.
-- Cross off and low with full history and the strongest untrained editing policy. Include a simple oldest-eligible-first control at comparable live size. Test a policy that can **choose specific eligible groups to keep or remove**. The existing yes/no choice only accepts a host-selected range. Show whether learned or prompted selection adds value over fixed eviction.
-- Run the synthetic two-dependency, reversal, retry and cancellation checks first. Require zero unauthorized edits, no split tool groups, verified reuse and a clean lease handoff. Recheck both opt-in clients using synthetic text.
-
-## 3 · Decide what to train
-
-**No Qwen adapter has been trained.** The [original Inkling experiment](../docs/history/README.md#what-the-adapters-learned) used a low-rank residual with current-request attention, pressure conditioning, pins, a locator and restores. It achieved 660/660 jobs, 121/131 closed-source answers and 65/66 archive answers. Its weights and model interface do not transfer directly. Those scores combine multiple changes.
-
-1. Establish the strongest untrained baseline first. If silent host edits fix the loop, investigate prompt interference. If needed evidence disappears, inspect eligibility and pinning. If the agent fails to look up an archived fact, train or improve retrieval behavior. Verify the engine before fitting a model to compensate for an implementation bug.
-2. Generate synthetic trajectories with fresh seeds, different repositories and randomized dependencies. Include successful traces and matched failures around stale receipts, pending writes, archive reads, release timing and group selection. Hold out entire task families and seeds before fitting. Reserve the known 660 seed for diagnosis. Exclude zebench evaluation solutions, hidden checks, live sessions, media and deployed adapters.
-3. Compare a small Qwen-specific controller that ranks eligible groups with a Qwen LoRA for tool and evidence decisions. Check training and inference compatibility with the actual Basalt pack first. Freeze the base model and test one addition at a time. The ledger always enforces protected ranges. Include non-memory coding tasks to detect regressions.
-4. Proceed beyond a pilot only if held-out trials improve correct work or recall at a comparable memory budget, with zero duplicate or audit writes and no loss of coding quality. Report selection errors, release source, intervention rate and wall cost. Retain the untrained option if it performs as well.
-
-## 4 · Score the result
-
-**Continuous desk.** Follow [DESK.md](DESK.md) and its independent Git and SQLite replay. Use matched 12-job smoke, 120-job checks and 660-job runs, then replicate with fresh held-out seeds and reversed order. Extend the runner and verifier to support new seeds explicitly. Keep one uninterrupted engine per arm and seed. Report the common completed prefix, all scheduled jobs, exact receipts, unopened sources, delayed recall by type, rejected and duplicate writes, skipped probes, repetition spans, resets and termination. Each session is one dependent sequence.
-
-**Steady state.** Aim for 660/660 correct jobs, no unsupported receipts, no duplicate writes and no audit writes. Report whether recall meets the full-history control on shared probes. Plot or tabulate live tokens after cuts, peak and final length, protected tokens, cumulative fresh tokens, tokens retired, cuts by initiator and useful jobs per minute over successive intervals. Require sustained correct work across actual edits and cumulative fresh input beyond the physical window before claiming steady state. The scored Zap run received 237,583 fresh tokens. Extend the schedule if needed. A loop that stops reading files can make memory look artificially small.
-
-**Zebench Track B.** Freeze a new study in a separate directory after the synthetic Pi checks. Preserve the [paired protocol](PAIRS.md), validate all 54 controls and run the same Qwen4 35B A3B NVFP4 pack, INT8 KV, greedy seed 42, matched low effort, tools, compaction settings, answer budgets and 600-second cap in both arms. One fresh Pi process per task and arm, alternating order. Regrade each patch independently, including timeouts. Keep no-cut tasks in the comparison.
-
-- Start with 8 small and 10 medium tasks (`f65a601b0877`). Only extend to nine hard tasks (`decd6470abb0` for 27) if each arm passes at least 3/10 medium. Leave seven frontier tasks parked.
-- Report both pass, A only, B only, neither, named flips, timely passes and passes at timeout. Use the exact paired sign test. Keep historical Pi groups above 65,536 and above 131,072 fixed. Include matched throughput, time to first patch, repeated shell calls and peak live KV.
-- Compare on matching task IDs against the installed 256K low DFlash2-8 profile and archived API grades. Label configuration differences. Only a matched comparison supports attributing a gain to editing. Track A is an optional cold coding check with no prior history to retire.
-
-Keep [the original 11-pair checkpoint](RESUME.md) intact. Publish aggregate results and reproducible settings in Zap. Store raw traces, candidate patches, private logs and training artifacts outside Git. Leave production changes for a separate decision.
+> Read `cairn/RERAMP.md` in the Cairn checkout. Start with the four synthetic Harlan cases and CPU replay tests. Demonstrate one useful, cited warning and correct silence on the controls. Report missing evidence and whether a model is justified. Leave the live collector, agent settings, GPU and paused benchmarks alone. No deployment, session export, training or new Zebench runs.
