@@ -7,6 +7,39 @@ Pi sessions with low effort, seed 42, INT8 KV, 4,096 private tokens within
 including startup. Each patch receives a second grade. Leave clients and
 the default provider unchanged.
 
+## What happened before scoring
+
+The [historical cycle](STALLS.md#low-thinking-on-the-first-medium-task)
+began at turn 5. Turn 6 requested the same search twice. That completed
+three matching observations in two turns, so the first warning would be
+before turn 7. Across the original nine low pairs this was the only
+trigger. Replay also flagged both passing `zb-mm-595d57f` runs in the
+thinking-off study. Repetition can occur during useful work.
+
+The first live replay regenerated the original calls for two turns. It
+diverged at turn 3 and stopped. A subsequent launch passed the wrong
+argument to the probe and stopped early. Both attempts remain unscored.
+At `57641d2` the [cold probe](loop_probe.py) used the same 10,880-token
+public history in both conditions. Without a warning Qwen chose a different
+shell command. Adding the 44-token warning changed the next action to two
+reads. Neither reproduced the old search. This shows a response to the
+warning but cannot establish recovery from the original loop.
+
+The synthetic dependency check completed exactly one write per engine.
+The host rejected a repeated request for that write. Each editing mode
+retired 51,640 tokens and the next append reused every surviving token.
+
+| Policy | Before cut | After cut | Next reuse | Private decisions |
+|---|---:|---:|---:|---:|
+| Confirm | 52,268 | 628 | 628 | 1 |
+| Silent | 52,142 | 502 | 502 | 0 |
+
+Confirm sees the latest tool result and the release instruction before it
+edits. Silent cuts before consuming the new suffix. The two before counts
+refer to different points within a turn.
+
+## Planned comparisons
+
 | Task | First | Second | Reason for inclusion |
 |---|---|---|---|
 | character-creation-e8ab850a | Guard | Confirm | Zap repeated one successful search 227 times |

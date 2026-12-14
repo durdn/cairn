@@ -95,8 +95,10 @@ while later turns still drive the peak above target.
 normally. The aw wrapper reported no final answer and exited with code 1.
 The patch was empty. Count this as an agent error. Neither a timeout nor a
 tool cycle was recorded for B. It crossed the soft target nine times but
-never reached a private decision. Diagnose final-answer delivery separately
-from the cache policy.
+never reached a private decision. On the final turn the engine recorded
+4,096 private tokens, the forced reasoning close and an immediate stop,
+4,098 tokens in all. Pi recorded a normal stop with no content blocks.
+There was no final answer for the wrapper to deliver.
 
 ### First medium task
 

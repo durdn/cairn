@@ -1,14 +1,44 @@
 # Resume Cairn · Selective memory editing
 
-**RTX11, 14 December 2026 · paused after pair 9.** The operator reclaimed the GPU. Keep Cairn stopped until a new GPU window is explicitly available. The [deployment recommendation](RESULTS.md) is to keep the current Pi default. Leave the 660-job desk parked.
+**RTX11, 14 December 2026 · resumed at 17:54 CET.** The operator released the GPU. Pair 10 verified, digest `9707f28f0902`. Both patches failed at timeout. Eight more medium pairs started at 18:21 CET. Inspect the active run before doing anything with the GPU. Leave the 660-job desk, training and production defaults alone.
+
+## Current GPU window
+
+The matching detached checkouts live under `C:\opt\local-llm\bench\ca14-low-pin`.
+Zap uses `47c02f5` and Imagestream uses the exact checkout at freeze,
+`071979f`, with the original CRLF copy of `research/qwen4-agentic.json`.
+The original plan, all input bytes and both grade records per attempt
+passed `--check-runtime`. Pi, Zebench and basalt-cairn resolve through
+local directory junctions. No change to a working checkout was needed.
+
+```powershell
+Set-Location "$HOME\dev\zap"
+$bench = 'C:\opt\local-llm\bench'
+$low = "$bench\ca14-low"
+$env:PYTHONUTF8 = '1'
+$env:PATH = "C:\opt\local-llm\runtime\llama.cpp\current;$env:PATH"
+$py = "$bench\qwen4-basalt-v0.7.1\serve-venv\Scripts\python.exe"
+Get-Content "$low\resume-9\medium8.log" -Tail 6
+Get-Process -Id (Get-Content "$low\resume-9\medium8.pid") -ErrorAction SilentlyContinue
+& $py -B cairn/progress.py $low
+```
+
+The original `sm.json` and `paused-9` snapshot are historical. The resumed
+runner checks `pause-after-pair` before each new pair. After a clean exit,
+verify with `& $py -B "$bench\ca14-low-pin\zap\cairn\pairs.py" report $low --check-runtime --markdown`.
+Check for 18 pairs and digest `f65a601b0877`. Keep the initial 11 thinking-off
+pairs unchanged. Never overwrite an attempt.
+
+The [separate pilot](PILOT.md) uses `ca14-low-pin\zap-pilot` at
+`57641d2`. Its checks live under `ca14-tune\checks`. The three-mode
+dependency gate and the cold next-action probe (`prefill2`) passed receipt
+checks. Complete cancellation, Pi smoke and fresh controls before scoring
+in `ca14-pilot`. Wait for the paired scheduler to exit. The two diagnostics
+under `probe` and `prefill` stopped early. Preserve them.
 
 [Low-thinking results](LOW.md) · [Repetition investigation](STALLS.md) · [Earlier results](INTERIM.md) · [Current plan](RERAMP.md) · [Paired runner](PAIRS.md) · [Continuous desk](DESK.md) · [Clients](PI.md)
 
-## Paste after reset
-
-> Resume from `C:\Users\durdn\dev\zap\cairn\RESUME.md`. Acknowledge before starting work. Recheck both studies on CPU. Keep the pause file and leave the GPU alone until the operator releases it again. Prioritize low-thinking Zebench and the turn-5 loop. Preserve ca14 unchanged. Defer the long desk.
-
-## Start here
+## Earlier pause after pair 9
 
 1. Use the low study below. Preserve the frozen `ca14` baseline at 11 pairs. The interrupted off pair 12 is parked.
 2. Read [the repetition evidence](STALLS.md). Assess both completed patches and cycles of unchanged shell calls in low vs off. For desk diagnostics, use the saved trace. Defer the next 660-job desk.
@@ -60,7 +90,10 @@ if ($LASTEXITCODE) { throw 'Inspect the session or trace evidence' }
 if ($LASTEXITCODE) { throw 'Keep paused and inspect the frozen runtime inputs' }
 ```
 
-**Future GPU window only.** Check Rex, GPU use, benchmark processes and lease 8791. Once the operator releases the GPU and the pinned report verifies, remove only the empty `$low\pause-after-pair` file. Resume with `& $py -B -u "$base\cairn\pairs.py" run $low --gpu-released --pairs 1`. Check the report again before scheduling the remaining eight medium pairs. Keep the 600-second cap, independent regrades and alternating order. At 18 pairs verify digest `f65a601b0877`. The nine hard tasks require both arms to pass at least three medium tasks each. See [PAIRS.md](PAIRS.md). Test any intervention in a separate study.
+The resume procedure used the isolated matching checkout, verified the
+hashes, removed only the empty marker and ran one pair before scheduling
+the remaining eight. The nine hard tasks require both arms to pass at
+least three medium tasks each. See [PAIRS.md](PAIRS.md).
 
 The first low cold-edits pass uses `$checks\bounded` and the saved controls at `C:\opt\local-llm\bench\cairn-agentic-20261214-0109\bounded-controls.json`. Use the normal Python with Polars for [regrading](bounded_verify.py). The original Kraken checker could not import Polars in the Basalt environment. Preserve its error and the separately verified correction. The live GPU qualification logs, new control reports and all raw data stay outside Git.
 
