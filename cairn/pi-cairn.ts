@@ -13,6 +13,7 @@ import type { ExtensionAPI } from "../../pi/packages/coding-agent/dist/core/exte
 const python = String.raw`C:\opt\local-llm\bench\qwen4-basalt-v0.7.1\serve-venv\Scripts\python.exe`;
 const worker = fileURLToPath(new URL("./worker.py", import.meta.url));
 const maxTokens = 16384;
+const lowBudget = 4096;
 const modes = new Map([["qwen4-off", "off"], ["qwen4-zap", "confirm"]]);
 type Stream = ReturnType<typeof createAssistantMessageEventStream>;
 type RawArguments = Map<string, { raw: string; serialized: string }>;
@@ -53,10 +54,10 @@ interface Done {
     tool_calls?: { id: string; type: "function"; function: { name: string; arguments: string } }[];
   };
   finish_reason: "stop" | "tool_calls" | "length";
-  usage: { prompt_tokens: number; completion_tokens: number; cached_tokens: number };
+  usage: { prompt_tokens: number; completion_tokens: number; cached_tokens: number; reasoning_tokens?: number };
 }
 
-function response(stream: Stream, partial: AssistantMessage, rawArgs: RawArguments) {
+function response(stream: Stream, partial: AssistantMessage, rawArgs: RawArguments, low: boolean, cap: number) {
   let text = "";
   function append(delta: string) {
     if (typeof delta !== "string") throw new Error("Invalid Cairn text event.");
@@ -75,8 +76,13 @@ function response(stream: Stream, partial: AssistantMessage, rawArgs: RawArgumen
       throw new Error("Cairn final message disagrees with streamed text.");
     }
     const { prompt_tokens: prompt, completion_tokens: output, cached_tokens: cached } = usage;
-    if (![prompt, output, cached].every(n => Number.isSafeInteger(n) && n >= 0) || cached > prompt) {
+    if (![prompt, output, cached].every(n => Number.isSafeInteger(n) && n >= 0) || cached > prompt || output > cap) {
       throw new Error("Invalid Cairn usage.");
+    }
+    const reasoning = usage.reasoning_tokens;
+    if (low ? reasoning === undefined || !Number.isSafeInteger(reasoning) ||
+        reasoning < 0 || reasoning > lowBudget || reasoning >= output : reasoning !== undefined) {
+      throw new Error("Invalid Cairn reasoning receipt.");
     }
     const calls = message.tool_calls ?? [];
     if (!["tool_calls", "length", "stop"].includes(finish_reason) || !Array.isArray(calls) ||
@@ -96,6 +102,7 @@ function response(stream: Stream, partial: AssistantMessage, rawArgs: RawArgumen
       return { id, name: fn.name, args, raw: fn.arguments };
     });
     partial.usage = { ...partial.usage, input: prompt - cached, cacheRead: cached, output, totalTokens: prompt + output };
+    if (reasoning !== undefined) partial.usage.reasoning = reasoning;
     append(final.slice(text.length));
     if (text) stream.push({ type: "text_end", contentIndex: 0, content: text, partial });
     for (const { id, name, args, raw } of parsed) {
@@ -159,6 +166,7 @@ export function managedCairn(workerPath = worker) {
   let active: Promise<void> | undefined;
   let closed = false;
   const rawArgs: RawArguments = new Map();
+  let effort: "off" | "low" | undefined;
   const idle = async () => { await active; };
   const cancel = () => {
     closed = true;
@@ -189,6 +197,11 @@ export function managedCairn(workerPath = worker) {
         signal?.throwIfAborted();
         const mode = modes.get(model.id);
         const env = { ...process.env, ...options.env };
+        const level = options.reasoning ?? "off";
+        if ((level !== "off" && level !== "low") || (effort && level !== effort) ||
+            (env.CAIRN_EFFORT !== undefined && level !== env.CAIRN_EFFORT)) {
+          throw new Error("Unsupported or changed Cairn thinking level.");
+        }
         if (!mode || [process.env.CAIRN_ARM, env.CAIRN_ARM].some(arm => arm !== undefined && arm !== mode)) {
           throw new Error("Cairn model missing or mismatched CAIRN_ARM.");
         }
@@ -203,14 +216,18 @@ export function managedCairn(workerPath = worker) {
           throw new Error("Invalid Cairn payload token cap.");
         }
         const { system, messages, tools, max_tokens } = payload;
-        const line = JSON.stringify({ system, messages, tools, max_tokens });
+        const low = level === "low";
+        if (low && max_tokens <= lowBudget + 1) throw new Error("Insufficient Cairn reasoning budget.");
+        const line = JSON.stringify({ system, messages, tools, max_tokens,
+          ...(low && { effort: level, reasoning_budget: lowBudget }) });
         signal?.throwIfAborted();
         if (closed) throw new Error("Cairn session closed.");
         child ??= start(workerPath, mode, env, sessionId);
+        effort = level;
         child.write(line);
         pending = true;
         events.push({ type: "start", partial });
-        const output = response(events, partial, rawArgs);
+        const output = response(events, partial, rawArgs, low, max_tokens);
         let first = true;
         while (true) {
           const event = await child.read();
@@ -252,7 +269,8 @@ export default function install(pi: ExtensionAPI) {
   pi.registerProvider("cairn", {
     api: "cairn", baseUrl: "stdio://cairn", apiKey: "local", streamSimple: session.stream,
     models: [...modes.keys()].map(id => ({
-      id, name: id, input: ["text"], contextWindow: 262144, maxTokens, reasoning: false,
+      id, name: id, input: ["text"], contextWindow: 262144, maxTokens, reasoning: true,
+      thinkingLevelMap: { off: "off", minimal: null, low: "low", medium: null, high: null },
       samplingParams: { temperature: 0, seed: 42 },
       cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
     })),

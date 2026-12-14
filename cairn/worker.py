@@ -14,7 +14,7 @@ import threading
 import time
 
 from bridge import Bridge, POLICY, RESUME
-from engine import Engine, Codec, NO_WINDOW
+from engine import Engine, Codec, NO_WINDOW, LOW_BUDGET
 
 DEV = Path(__file__).resolve().parents[2]
 ROOT = Path(r"C:\opt\local-llm")
@@ -69,7 +69,7 @@ def handoff():
 
 
 @contextmanager
-def local(mode, out, cancelled, trace, *, parity=False):
+def local(mode, out, cancelled, trace, *, parity=False, effort="off"):
     """The worker alone holds 8791, including handoff, load, generation and shutdown."""
     if not (RUNTIME / "bin/basalt.exe").is_file() or not PACK.is_file():
         raise FileNotFoundError("Missing Cairn binary or pack")
@@ -109,6 +109,7 @@ def local(mode, out, cancelled, trace, *, parity=False):
         try:
             engine.start()
             trace("start", mode=mode, engine_sha256=binary, context=CONTEXT, target=TARGET,
+                  effort=effort, reasoning_budget=LOW_BUDGET if effort == "low" else 0,
                   pid=engine.process.pid, worker_pid=os.getpid(), args=engine.args, seed=42,
                   policy=[POLICY, RESUME] if mode == "confirm" else [])
             yield engine, codec
@@ -151,8 +152,11 @@ def serve(mode, out, trace):
         raise request
     if request is None:
         return
-    with local(mode, out, cancelled, trace) as (engine, codec):
-        session = Bridge(engine, codec, mode, trace)
+    effort = request.get("effort", "off")
+    if effort not in ("off", "low") or effort != os.getenv("CAIRN_EFFORT", effort):
+        raise ValueError("Unexpected thinking level")
+    with local(mode, out, cancelled, trace, effort=effort) as (engine, codec):
+        session = Bridge(engine, codec, mode, trace, effort=effort)
         while request is not None:
             if isinstance(request, Exception):
                 raise request

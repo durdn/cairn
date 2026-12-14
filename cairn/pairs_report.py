@@ -88,8 +88,11 @@ def compare(pairs, history):
                            for label, rows in history["profiles"].items()}
         metrics = {}
         for key in ("seconds", "first_patch_s", "fresh", "reused", "generated", "peak_live", "final_live",
-                    "model_cuts", "host_cuts", "retired", "edit_ms", "repeat_reads", "prompt_ms", "decode_ms"):
-            matched = [(a[i][key], b[i][key]) for i in ids if a[i][key] is not None and b[i][key] is not None]
+                    "model_cuts", "host_cuts", "retired", "edit_ms", "repeat_reads", "prompt_ms", "decode_ms",
+                    "reasoning", "answer_tokens", "forced_closes", "continuations", "shell_results",
+                    "repeated_shell_results", "longest_cycle_calls", "peak_protected_at_edit"):
+            matched = [(a[i][key], b[i][key]) for i in ids
+                       if a[i].get(key) is not None and b[i].get(key) is not None]
             if matched:
                 x, y = zip(*matched)
                 metrics[key] = dict(n=len(x), A=median(x), B=median(y), delta=median(v-u for u, v in matched))
@@ -104,9 +107,12 @@ def compare(pairs, history):
 
 
 def markdown(report):
+    settings = report["settings"]
     lines = ["# Cairn paired repository patches", "",
              f'**{report["status"]}** · {report["completed"]} pairs · digest {report["digest"]} · '
              f'next {report["next"] or "none"}', "",
+             f'Thinking {settings["pi"]["defaultThinkingLevel"]} · '
+             f'{settings.get("reasoning_budget", 0):,} reasoning tokens within {settings["max_tokens"]:,} total.', "",
              f'Medium passes {report["medium"]}. Hard requires 3/10 in each arm. '
              'A keeps full history. B uses confirmation and host fallback.', "",
              "Groups use historical Pi peak input. Long exceeds 65,536 tokens. Extreme exceeds 131,072.", "",

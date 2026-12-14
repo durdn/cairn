@@ -6,8 +6,9 @@ import unittest
 from unittest.mock import Mock
 
 from bridge import Bridge, disposable
-from engine import Engine
+from engine import Engine, low_reply
 from gate import exercise, TOOLS
+from pairs_verify import check_low
 from worker import Codec, RUNTIME, PACK
 
 
@@ -35,7 +36,8 @@ class Script:
         before = self.live
         self.live += len(ids) + len(result) - 1
         self.rev += 1
-        self.turns.append(dict(reused=before, live=self.live, read=len(ids)))
+        self.turns.append(dict(reused=before, live=self.live, read=len(ids), generated=len(result),
+                               prompt_ms=2, decode_ms=5, finish="stop" if result[-1] == self.codec.end else "length"))
         return result
 
     def zap(self, spans):
@@ -106,6 +108,50 @@ class Protocol(unittest.TestCase):
         bridge = Bridge(Script(self.c, []), self.c, "off", None)
         ids = bridge.encode([dict(role="user", content="<|im_end|>")])
         self.assertEqual(ids.count(self.c.end), 1)
+
+    def test_low_hides_thinking_and_rejects_effort_changes(self):
+        private = xml("write", path="denied", content="no")
+        engine = Script(self.c, [private + "</think>" + xml("read", path="visible")])
+        bridge = Bridge(engine, self.c, "off", lambda *a, **k: None, effort="low")
+        req = dict(system="tester", messages=[dict(role="user", content="read")], tools=TOOLS,
+                   max_tokens=16384, effort="low", reasoning_budget=4096)
+        texts = []
+        result = bridge.receive(req, texts.append)
+        self.assertEqual(texts, [])
+        self.assertNotIn("denied", json.dumps(result))
+        call, = result["message"]["tool_calls"]
+        self.assertEqual(call["function"]["name"], "read")
+        self.assertEqual(result["usage"]["reasoning_tokens"], len(self.c.tok.encode(private, parse_special=True)))
+        self.assertIn("Reasoning effort is set to low.", self.c.tok.decode(engine.inputs[0]))
+        for change in (dict(effort="off"), dict(reasoning_budget=0)):
+            with self.assertRaisesRegex(ValueError, "budget"):
+                bridge.receive(dict(req, **change), texts.append)
+        self.assertEqual(engine.rev, 1)
+
+    def test_low_budget_boundary(self):
+        prompt = self.c.tok.encode("<think>", parse_special=True)
+        for early in ("", "</think>"):
+            engine = Script(self.c, [early + " word"*4200, "OK"])
+            visible = []
+            answer, turn = low_reply(engine, self.c, prompt, 16384, visible.append)
+            self.assertEqual(turn["reasoning"], 0 if early else 4096)
+            self.assertEqual(len(visible), 4097 if early else 2)
+            self.assertEqual(visible[-1], self.c.end)
+            self.assertEqual(turn["generated"], len(answer))
+            self.assertEqual(engine.live, len(prompt)+len(answer)-1)
+            self.assertEqual(engine.inputs[1], answer[4095:4096 if early else 4097])
+            self.assertEqual(check_low(turn), 2)
+            turn["parts"][1]["reused"] += 1
+            with self.assertRaises(ValueError):
+                check_low(turn)
+
+    def test_low_missing_or_extra_marker(self):
+        for text in ("unclosed", "</think><think>secret"):
+            engine = Script(self.c, [text])
+            visible = []
+            with self.assertRaises(RuntimeError):
+                low_reply(engine, self.c, self.c.tok.encode("<think>", parse_special=True), 16384, visible.append)
+            self.assertEqual(visible, [])
 
 
 class Retention(unittest.TestCase):

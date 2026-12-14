@@ -20,18 +20,21 @@ TOOLS = [dict(type="function", function=dict(name=name, description=description,
 class Fixture(Bridge):
     """Prefill only the opening parallel read pair. No facts, decision or write are supplied."""
     def append(self, fresh, cap, private, reply=None):
-        if self.engine.rev == 0:
+        opening_turn = self.engine.rev == 0
+        if opening_turn:
             batch = [dict(id=path, function=dict(name="read", arguments=dict(path=path)))
                      for path in ("north", "south")]
             ids = self.encode([dict(role="assistant", content="", tool_calls=batch)])
             if ids[:len(self.gen)] != self.gen or ids[-2:] != [self.codec.end, self.codec.newline]:
                 raise RuntimeError("Unexpected Qwen assistant template")
             opening = ids[len(self.gen):-2]
-            for token in opening:
+            if self.effort == "low" and opening[:1] != self.codec.tok.encode("</think>", parse_special=True):
+                raise RuntimeError("Expected empty reasoning before synthetic calls")
+            for token in opening[1:] if self.effort == "low" else opening:
                 reply.token(token)
             self.gen.extend(opening)
             fresh += opening
-        return super().append(fresh, cap, private, reply)
+        return super().append(fresh, cap, private, reply, prefilled=opening_turn)
 
     def record_reply(self, prefix, answer, private=False):
         super().record_reply(prefix, answer, private)
@@ -39,11 +42,13 @@ class Fixture(Bridge):
             self.gen = self.encode([], generation=True)
 
 
-def exercise(engine, codec, mode, trace, folder):
-    bridge = Fixture(engine, codec, mode, trace)
+def exercise(engine, codec, mode, trace, folder, effort="off"):
+    bridge = Fixture(engine, codec, mode, trace, effort=effort)
     messages = []
     writes = []
     req = dict(system=SYSTEM, tools=TOOLS, messages=messages, max_tokens=256)
+    if effort == "low":
+        req.update(effort="low", reasoning_budget=4096, max_tokens=16384)
 
     def ask(instruction, paths):
         messages.append(dict(role="user", content=instruction))
@@ -105,6 +110,7 @@ def exercise(engine, codec, mode, trace, folder):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("out", type=Path)
+    parser.add_argument("--effort", choices=("low", "off"), default="off")
     args = parser.parse_args()
     guard_children()
     for mode in ("off", "confirm"):
@@ -115,8 +121,8 @@ def main():
                 print(json.dumps(dict(event=event, **fields)), file=file, flush=True)
                 if event in ("verified", "decision", "edit", "turn"):
                     print(mode, event, fields, flush=True)
-            with local(mode, folder, threading.Event(), trace, parity=True) as (engine, codec):
-                exercise(engine, codec, mode, trace, folder)
+            with local(mode, folder, threading.Event(), trace, parity=True, effort=args.effort) as (engine, codec):
+                exercise(engine, codec, mode, trace, folder, args.effort)
 
 
 if __name__ == "__main__":

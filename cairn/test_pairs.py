@@ -10,6 +10,7 @@ from unittest.mock import patch
 import pairs as p
 import pairs_report as report
 import pairs_verify as v
+from stalls import tool_stalls
 
 
 TASKS = [dict(id=f"{tier}-{i}", tier=tier, track="agentic")
@@ -87,7 +88,8 @@ class Study(unittest.TestCase):
                                               settings=p.SETTINGS, revisions={"engine": "hash"}))
         p.save(self.root / "plan.sha256", v.sha((self.root / "plan.json").read_bytes()))
 
-    def fake(self, root, task, arm, engine):
+    def fake(self, root, task, arm, engine, effort):
+        self.assertEqual(effort, "off")
         self.calls.append((task["id"], arm))
         passed = int(task["id"][-1]) < self.cap[arm]
         artifact(root, task, arm, passed, task["id"].endswith("-0"))
@@ -190,6 +192,13 @@ class Study(unittest.TestCase):
             p.study(self.root, 1)
         self.assertFalse(self.calls)
 
+    def test_pause_between_pairs(self):
+        p.study(self.root, 1)
+        (self.root / "pause-after-pair").touch()
+        r = p.study(self.root, 3)
+        self.assertEqual((r["completed"], r["next"]), (1, "S-1"))
+        self.assertEqual(len(self.calls), 2)
+
     def test_isolation_and_command(self):
         a = self.root / "a"
         def fake_run(command, **kwargs):
@@ -225,6 +234,38 @@ class Study(unittest.TestCase):
             self.assertEqual(settings["one_off_timeout_ms"], 600000)
             for key in ("low", "strong"):
                 self.assertEqual(settings["routes"][key], dict(harness="pi", model=model, effort="off"))
+
+    def test_low_routes_and_receipts(self):
+        env = p.prepare(self.root / "B", "B", "low")
+        self.assertEqual(env["CAIRN_EFFORT"], "low")
+        settings = tomllib.loads((Path(env["ALLWHEN_HOME"]) / "config.toml").read_text())["aw"]
+        self.assertEqual(settings["routes"]["low"]["effort"], "low")
+        self.assertEqual(v.read(self.root / "B/pi/settings.json")["defaultThinkingLevel"], "low")
+        with self.assertRaisesRegex(ValueError, "effort"):
+            v.trace_stats(trace("off"), "off", "hash", False, "low")
+        edit = dict(groups=[["b1", 8, False], ["b2", 16, True], ["b3", 8, False], ["b4", 12, True],
+                            ["b5", 8, False]], pending=2, before=50, after=22, source="model",
+                    spans=[[8, 24], [32, 44]], mapped_before=16, mapped_after=8)
+        self.assertEqual(v.check_ranges(edit, "b4"), 22)
+        for fault in (dict(spans=[[8, 36]]), dict(pending=0), dict(after=26), dict(mapped_after=17)):
+            with self.assertRaises(ValueError):
+                v.check_ranges(dict(edit, **fault), "b4")
+        with self.assertRaises(ValueError):
+            v.check_ranges(edit, "b2")
+
+    def test_repeated_observations(self):
+        entries = []
+        for i in range(6):
+            call = dict(type="toolCall", name="bash", id=str(i), arguments=dict(command=str(i % 2)))
+            entries.append(dict(message=dict(role="assistant", content=[call])))
+            entries.append(dict(message=dict(role="toolResult", toolCallId=str(i), content=["same"])))
+        first = tool_stalls(entries, [])
+        self.assertEqual(first["repeated_shell_results"], 4)
+        self.assertEqual(first["longest_cycle_calls"], 6)
+        self.assertEqual(first["first_cycle_turn"], 1)
+        entries[-1]["message"]["content"] = ["changed"]
+        self.assertIsNone(tool_stalls(entries, [])["first_cycle_turn"])
+        self.assertIsNone(tool_stalls(entries[:-1], [])["first_cycle_turn"])
 
     def test_cleanup_blocks_if_worker_survives(self):
         jsonl(self.root / "worker/trace.jsonl", trace("off")[:-1])

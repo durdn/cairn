@@ -20,7 +20,11 @@ with log.open("a", encoding="utf-8") as trace:
             time.sleep(.04)
             print("cancel", file=trace)
             break
-        assert set(req) == {"system", "messages", "tools", "max_tokens"}
+        low = req.get("effort") == "low"
+        assert set(req) == {"system", "messages", "tools", "max_tokens"} | (
+            {"effort", "reasoning_budget"} if low else set())
+        if low:
+            assert req["reasoning_budget"] == 4096
         print(line.strip(), file=trace, flush=True)
         command = req["messages"][-1]["content"]
         message = dict(role="assistant", content="ok")
@@ -55,6 +59,7 @@ with log.open("a", encoding="utf-8") as trace:
         else:
             emit("text", text="ok")
         emit("done", message=message, finish_reason=finish,
-             usage=dict(prompt_tokens=31, completion_tokens=5, cached_tokens=12))
+             usage=dict(prompt_tokens=31, completion_tokens=5, cached_tokens=12,
+                        **({"reasoning_tokens": 2} if low and command != "missing" else {})))
     else:
         print("eof", file=trace)

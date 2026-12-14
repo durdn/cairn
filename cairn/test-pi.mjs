@@ -62,11 +62,26 @@ test("registration and shutdown are lazy", async () => {
   for (const model of config.models) {
     assert.equal(model.contextWindow, 262144);
     assert.equal(model.maxTokens, 16384);
-    assert.equal(model.reasoning, false);
+    assert.equal(model.reasoning, true);
+    assert.equal(model.thinkingLevelMap.low, "low");
+    assert.equal(model.thinkingLevelMap.high, null);
     assert.deepEqual(model.input, ["text"]);
     assert.deepEqual(model.samplingParams, { temperature: 0, seed: 42 });
   }
   await shutdown({ reason: "quit" });
+});
+
+test("low effort is pinned and accounts for private tokens within output", async t => {
+  const { stream, options, trace, send } = fixture(t);
+  const low = { ...options, reasoning: "low" };
+  assert.match((await stream(off, prompt("x"), { ...low, maxTokens: 4096 }).result()).errorMessage, /budget/);
+  const answer = await stream(off, prompt("x"), low).result();
+  assert.equal(answer.usage.reasoning, 2);
+  assert.equal(answer.usage.output, 5);
+  assert.equal(answer.usage.totalTokens, 36);
+  assert.equal(JSON.parse(trace()[0]).reasoning_budget, 4096);
+  assert.match((await send("x").result()).errorMessage, /thinking level/);
+  assert.match((await stream(off, prompt("missing"), low).result()).errorMessage, /reasoning receipt/);
 });
 
 test("one confirm worker, transcript replay, observed deltas, reversed results and exact arguments", async t => {

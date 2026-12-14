@@ -6,6 +6,61 @@ import sys
 import time
 
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+LOW_BUDGET = 4096
+
+
+def low_reply(engine, codec, ids, cap, emit, *, prefilled=False):
+    """Keep the private think block out of both the tool parser and the text stream.
+
+    APPEND commits every pick except its last. At the budget boundary, carry
+    that pick exactly once. Insert a close only if Qwen hasn't emitted one.
+    Record both physical receipts, plus one logical completion for Pi.
+    """
+    if cap <= LOW_BUDGET + 1 or engine.live + len(ids) + cap > engine.context:
+        raise ValueError("Low effort needs room for reasoning, closure and an answer")
+    opening, = codec.tok.encode("<think>", parse_special=True)
+    close, = codec.tok.encode("</think>", parse_special=True)
+    if not prefilled and ids[-1] != opening:
+        raise ValueError("Missing Qwen reasoning prompt")
+    thinking = not prefilled
+    reasoning = 0
+
+    def consume(token):
+        nonlocal thinking, reasoning
+        if thinking:
+            if token == close:
+                thinking = False
+            elif token != codec.end:
+                reasoning += 1
+        elif token in (opening, close):
+            raise RuntimeError("Unexpected second thinking block")
+        else:
+            emit(token)
+
+    limit = cap if prefilled else LOW_BUDGET
+    answer = engine.append(ids, limit, consume)
+    parts = [dict(engine.turns[-1], cap=limit)]
+    forced = False
+    if parts[0]["finish"] == "length" and not prefilled:
+        if len(answer) != limit or answer[-1] == codec.end:
+            raise RuntimeError("Unexpected reasoning boundary")
+        suffix = [answer[-1]]
+        if thinking:
+            forced = True
+            suffix.append(close)
+            answer.append(close)
+            consume(close)
+        remaining = cap - len(answer)
+        answer.extend(engine.append(suffix, remaining, consume))
+        parts.append(dict(engine.turns[-1], cap=remaining))
+    if thinking:
+        raise RuntimeError("Qwen stopped inside private reasoning")
+    turn = dict(parts[-1], parts=parts, reasoning=reasoning, forced_close=forced,
+                prefilled=prefilled, budget=LOW_BUDGET, cap=cap, generated=len(answer),
+                reused=parts[0]["reused"], read=len(ids),
+                prompt_ms=sum(p["prompt_ms"] for p in parts),
+                decode_ms=sum(p["decode_ms"] for p in parts))
+    return answer, turn
 
 
 class Codec:
@@ -105,7 +160,7 @@ class Engine:
         rev, cells, before, after = map(int, self.read("ZAPPED")[1:])
         if rev != self.rev + 1 or cells != self.live - sum(b-a for a, b in spans):
             raise RuntimeError("Invalid edit receipt, discard this session")
-        self.edits.append(dict(before=self.live, after=cells, mapped_before=before, mapped_after=after,
+        self.edits.append(dict(before=self.live, after=cells, spans=spans, mapped_before=before, mapped_after=after,
                                ms=round(1000 * (time.perf_counter() - start), 3)))
         self.rev, self.live = rev, cells
 

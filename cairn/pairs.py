@@ -29,6 +29,7 @@ PI_SETTINGS = dict(compaction={"enabled": False}, retry={"enabled": False}, defa
 SETTINGS = dict(models={k: list(v) for k, v in ARMS.items()}, pi=PI_SETTINGS, timeout=600, jobs=1,
                 seed=42, temperature=0, kv="int8", dflash=0, context=CONTEXT, target=TARGET,
                 cut_toward=21845, fallback_above=40960, max_tokens=16384, pack="Qwen4-35B-A3B-NVFP4.basalt")
+LOW_SETTINGS = dict(SETTINGS, pi=dict(PI_SETTINGS, defaultThinkingLevel="low"), reasoning_budget=4096)
 
 
 def save(path, data):
@@ -46,11 +47,15 @@ def fingerprint():
     require(zb == ZB_REV and not output(ZB, ["git", "status", "--porcelain", "--", "zebench", "suites"]),
             "expected clean pinned zebench runner and suites")
     sources = [HERE / name for name in ("pi-cairn.ts", "worker.py", "bridge.py", "memory.py", "engine.py",
-                                        "pairs.py", "pairs_verify.py", "pairs_report.py")]
-    sources += [IM / "ops/local/Start-PiQwen.ps1", DEV / "pi/packages/ai/dist/utils/event-stream.js",
+                                        "pairs.py", "pairs_verify.py", "pairs_report.py", "stalls.py", "gate.py")]
+    # Other operators may be working in Studio. Pin exactly the handoff scripts
+    # and historical comparison we consume, including their on-disk contents.
+    inputs = ["ops/local/Start-PiQwen.ps1", "ops/local/Pi-Basalt.ps1", "research/qwen4-agentic.json"]
+    sources += [IM / name for name in inputs]
+    sources += [DEV / "pi/packages/ai/dist/utils/event-stream.js",
                 DEV / "pi/packages/ai/dist/utils/transcript.js"]
     return dict(zebench=zb, zap=output(HERE, ["git", "rev-parse", "HEAD"]),
-                imagestream=output(IM, ["git", "rev-parse", "HEAD"]),
+                imagestream_inputs=output(IM, ["git", "log", "-1", "--format=%H", "--", *inputs]),
                 engine=sha(ENGINE.read_bytes()), aw=sha(Path(shutil.which("aw")).read_bytes()),
                 files={p.name: sha(p.read_bytes()) for p in sources})
 
@@ -83,7 +88,7 @@ def controls_ok(controls, tasks):
     require(not expected, "missing controls")
 
 
-def freeze(root, controls, gate, reverse):
+def freeze(root, controls, gate, reverse, effort="off"):
     require(not root.exists() and not root.is_relative_to(DEV), "choose a new run directory outside dev")
     rev = fingerprint()
     require({r["engine"] for r in read(HERE / "results.json")} == {rev["engine"]}, "unexpected engine build")
@@ -92,8 +97,10 @@ def freeze(root, controls, gate, reverse):
     tasks = schedule(json.loads(listing)["tasks"], reverse)
     controls_ok(read(controls), tasks)
     history = historical(IM / "research/qwen4-agentic.json", ZB / "results", tasks)
-    plan = dict(frozen=datetime.now(timezone.utc).isoformat(), revisions=rev, settings=SETTINGS,
-                controls_sha256=sha(controls.read_bytes()), gate=verify_gate(gate, rev["engine"]),
+    settings = LOW_SETTINGS if effort == "low" else SETTINGS
+    plan = dict(frozen=datetime.now(timezone.utc).isoformat(), revisions=rev, settings=settings,
+                imagestream_at_freeze=output(IM, ["git", "rev-parse", "HEAD"]),
+                controls_sha256=sha(controls.read_bytes()), gate=verify_gate(gate, rev["engine"], effort),
                 schedule=tasks, history=history, digests=[SM, SMH])
     root.mkdir(parents=True)
     (root / "pairs").mkdir()
@@ -101,7 +108,8 @@ def freeze(root, controls, gate, reverse):
     save(root / "plan.sha256", sha((root / "plan.json").read_bytes()))
 
 
-def prepare(root, arm):
+def prepare(root, arm, effort="off"):
+    require(effort in ("off", "low"), "unsupported effort")
     root = root.resolve()
     model, mode = ARMS[arm]
     pi, worker, aw = root / "pi", root / "worker", root / "aw"
@@ -109,16 +117,16 @@ def prepare(root, arm):
     worker.mkdir()
     aw.mkdir()
     # zebench copies this to its ephemeral ALLWHEN_HOME and sets the matching timeout.
-    route = f'harness = "pi"\nmodel = "{model}"\neffort = "off"\n'
+    route = f'harness = "pi"\nmodel = "{model}"\neffort = "{effort}"\n'
     (aw / "config.toml").write_text(
         f"[aw]\none_off_timeout_ms = 600000\n[aw.routes.low]\n{route}[aw.routes.strong]\n{route}",
         encoding="utf-8")
     (pi / "extensions").mkdir(parents=True)
-    save(pi / "settings.json", dict(PI_SETTINGS, defaultModel=model.split("/")[1]))
+    save(pi / "settings.json", dict(PI_SETTINGS, defaultModel=model.split("/")[1], defaultThinkingLevel=effort))
     extension = json.dumps((HERE / "pi-cairn.ts").as_posix())
     (pi / "extensions/cairn.ts").write_text("export { default } from " + extension + ";\n", encoding="utf-8")
     return dict(os.environ, PI_CODING_AGENT_DIR=str(pi), PI_OFFLINE="1", CAIRN_ARM=mode, CAIRN_OUT=str(worker),
-                ALLWHEN_HOME=str(aw), PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")
+                ALLWHEN_HOME=str(aw), CAIRN_EFFORT=effort, PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")
 
 
 def exited(pid):
@@ -157,20 +165,20 @@ def cleanup(root):
     require(free and done, "inspect worker/engine exit and lease 8791 before proceeding")
 
 
-def attempt(root, task, arm, engine):
-    env = prepare(root, arm)
+def attempt(root, task, arm, engine, effort="off"):
+    env = prepare(root, arm, effort)
     run = str(root / "run")
     def invoke(action, *args):
         with (root / (action + ".log")).open("xb") as log:
             subprocess.run(BENCH + [action, *args], cwd=ZB, env=env, creationflags=NO_WINDOW,
                            stdout=log, stderr=subprocess.STDOUT, check=True)
     try:
-        invoke("run", "--adapter", "aw", "--harness", "pi", "--model", ARMS[arm][0], "--effort", "off",
+        invoke("run", "--adapter", "aw", "--harness", "pi", "--model", ARMS[arm][0], "--effort", effort,
                "--track", "agentic", "--task", task["id"], "--jobs", "1", "--timeout", "600", "--output", run)
     finally:
         cleanup(root)
     invoke("grade", "--run-dir", run)
-    return verify_attempt(root, task, arm, engine)
+    return verify_attempt(root, task, arm, engine, effort)
 
 
 def medium(pairs):
@@ -201,8 +209,10 @@ def load_plan(root):
 def study(root, budget=0, check_runtime=False):
     plan, rev = load_plan(root)
     tasks = plan["schedule"]
+    require(plan["settings"] in (SETTINGS, LOW_SETTINGS), "unknown study settings")
+    effort = plan["settings"]["pi"]["defaultThinkingLevel"]
     if check_runtime:
-        require(SETTINGS == plan["settings"] and fingerprint() == rev, "frozen implementation changed")
+        require(fingerprint() == rev, "frozen implementation changed")
     directory = root / "pairs"
     pending = {p.name for p in directory.iterdir()}
     pairs = {}
@@ -221,10 +231,10 @@ def study(root, budget=0, check_runtime=False):
             first, second = task["order"]
             require(pending == {tid} and {p.name for p in folder.iterdir()} == {first},
                     "unexpected attempts alongside reviewed hang")
-            row[first] = verify_attempt(folder / first, task, first, rev["engine"])
-            require(row[first].get("grade_timeout") and SETTINGS == plan["settings"]
-                    and fingerprint() == rev, "unverified interruption or changed implementation")
-            row[second] = attempt(folder / second, task, second, rev["engine"])
+            row[first] = verify_attempt(folder / first, task, first, rev["engine"], effort)
+            require(row[first].get("grade_timeout") and fingerprint() == rev,
+                    "unverified interruption or changed implementation")
+            row[second] = attempt(folder / second, task, second, rev["engine"], effort)
             save(seal, row)
             pending.remove(tid)
             budget -= 1
@@ -233,16 +243,16 @@ def study(root, budget=0, check_runtime=False):
             require(seal.is_file() and {p.name for p in folder.iterdir()} == {"A", "B", seal.name},
                     f"incomplete or unexpected attempt at {tid} after {len(pairs)} pairs, inspect before resume")
             for arm in task["order"]:
-                row[arm] = verify_attempt(folder / arm, task, arm, rev["engine"])
+                row[arm] = verify_attempt(folder / arm, task, arm, rev["engine"], effort)
             require(row == read(seal), f"changed evidence for {tid}")
-        elif budget:
+        elif budget and not (root / "pause-after-pair").exists():
             require(not pending, "non-contiguous schedule")
             for arm in task["order"]:
-                require(SETTINGS == plan["settings"] and fingerprint() == rev, "frozen implementation changed")
+                require(fingerprint() == rev, "frozen implementation changed")
                 if arm == task["order"][0]:
                     folder.mkdir()  # exclusive task claim, including across simultaneous launches
                 print(f"{tid} {arm}", file=sys.stderr, flush=True)
-                row[arm] = attempt(folder / arm, task, arm, rev["engine"])
+                row[arm] = attempt(folder / arm, task, arm, rev["engine"], effort)
             save(seal, row)
             budget -= 1
         else:
@@ -267,6 +277,7 @@ def main():
     freeze_cmd.add_argument("--controls", type=Path, required=True)
     freeze_cmd.add_argument("--gate", type=Path, required=True, help="directory from gate.py")
     freeze_cmd.add_argument("--reverse", action="store_true")
+    freeze_cmd.add_argument("--effort", choices=("low", "off"), default="off")
     run.add_argument("--gpu-released", required=True, action="store_true")
     run.add_argument("--pairs", type=int, choices=range(1, 28), default=1)
     report.add_argument("--markdown", action="store_true")
@@ -274,7 +285,7 @@ def main():
     args = cli.parse_args()
     root = args.directory.resolve()
     if args.action == "freeze":
-        freeze(root, args.controls, args.gate, args.reverse)
+        freeze(root, args.controls, args.gate, args.reverse, args.effort)
     result = study(root, getattr(args, "pairs", 0), getattr(args, "check_runtime", False))
     if args.action != "report":
         result = {k: result[k] for k in ("status", "completed", "next", "medium", "digest")}

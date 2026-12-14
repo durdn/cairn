@@ -5,6 +5,7 @@ import json
 import re
 
 from memory import Ledger
+from engine import LOW_BUDGET, low_reply
 
 
 POLICY = ("Private memory decision. Older completed, recoverable tool exchanges can be released. "
@@ -100,7 +101,10 @@ class Reply:
 
 
 class Bridge:
-    def __init__(self, engine, codec, mode, trace, target=32768):
+    def __init__(self, engine, codec, mode, trace, target=32768, *, effort="off"):
+        if effort not in ("low", "off"):
+            raise ValueError("Unsupported thinking level")
+        self.effort = effort
         self.engine, self.codec, self.trace = engine, codec, trace
         self.ledger = Ledger(target, engine.context, mode)
         self.history, self.calls, self.reads = [], [], set()
@@ -110,8 +114,8 @@ class Bridge:
         self.failed = False
         self.gen = self.encode([], generation=True)
 
-    def encode(self, messages, tools=None, *, first=False, generation=False):
-        segs = self.codec.encoder.encode(messages, tools, reasoning_effort="off",
+    def encode(self, messages, tools=None, *, first=False, generation=False, private=False):
+        segs = self.codec.encoder.encode(messages, tools, reasoning_effort="off" if private else self.effort,
                                          add_generation_prompt=generation)
         # Each invocation prepends the effort system turn. Keep it exactly once.
         if not first:
@@ -127,6 +131,9 @@ class Bridge:
         if self.failed or self.engine.process.poll() is not None:
             raise RuntimeError("Session lost. Start a new conversation.")
         messages, tools, cap = req["messages"], req["tools"], req["max_tokens"]
+        if req.get("effort", "off") != self.effort or req.get("reasoning_budget", 0) != (
+                LOW_BUDGET if self.effort == "low" else 0):
+            raise ValueError("Mismatched thinking level or budget")
         if type(cap) is not int or not 1 <= cap <= 16384 or not isinstance(req["system"], str):
             raise ValueError("Invalid request")
         identity = digest([req["system"], tools])
@@ -161,10 +168,14 @@ class Bridge:
         self.failed = False
         return response
 
-    def append(self, fresh, cap, private, reply=None):
+    def append(self, fresh, cap, private, reply=None, *, prefilled=False):
         log, e = self.ledger, self.engine
         log.reserve(e, len(fresh), cap)
-        answer = e.append(fresh, cap, None if private else reply.token)
+        if not private and self.effort == "low":
+            answer, turn = low_reply(e, self.codec, fresh, cap, reply.token, prefilled=prefilled)
+        else:
+            answer = e.append(fresh, cap, None if private else reply.token)
+            turn = e.turns[-1]
         if not private:
             message = reply.finish()
         else:
@@ -176,9 +187,9 @@ class Bridge:
                 key = digest([name, args])
                 repeats += key in self.reads
                 self.reads.add(key)
-        self.trace("turn", rev=e.rev, private=private, **e.turns[-1], repeat_reads=repeats,
+        self.trace("turn", rev=e.rev, private=private, **turn, repeat_reads=repeats,
                    write=any(c["function"]["name"] in ("write", "edit", "apply_patch") for c in calls))
-        return answer, message
+        return answer, message, turn
 
     def record_reply(self, prefix, answer, private=False):
         c, log = self.codec, self.ledger
@@ -221,27 +232,31 @@ class Bridge:
             offer, remaining = log.proposal(len(self.gen) + len(log.pending))
             if offer:
                 proposal = f"Target {log.target}. Release through {offer}, leaving about {remaining} tokens. "
-                ask = self.encode([dict(role="system", content=proposal + POLICY)], generation=True)
-                decision, _ = self.append(fresh + ask, 1, True)
+                ask = self.encode([dict(role="system", content=proposal + POLICY)], generation=True, private=True)
+                decision, _, _ = self.append(fresh + ask, 1, True)
                 self.record_reply(ask, decision, private=True)
                 accepted = self.codec.tok.decode(decision).strip() == "Y"
                 self.trace("decision", through=offer, projected=remaining, accepted=accepted)
+                eligible = log.eligible
+                groups = [[b.id, b.tokens, b.id in eligible] for b in log.blocks]
                 if accepted:
                     log.zap(e, {"through": offer})
                 elif not log.backstop(e):
                     self.trace("declined", live=e.live)
                 if accepted or e.turns[-1]["live"] != e.live:
-                    self.trace("edit", rev=e.rev, source="model" if accepted else "host", **e.edits[-1])
+                    self.trace("edit", rev=e.rev, source="model" if accepted else "host",
+                               groups=groups, pending=len(log.pending), **e.edits[-1])
                     self.observations.intersection_update(b.id for b in log.blocks)
                 fresh = list(log.pending)
                 resume = self.aligned(self.encode([dict(role="system", content=RESUME)]))
                 fresh.extend(resume)
                 log.record(len(resume), [], protected=False)
         reply = Reply(self.codec, tools, stream)
-        answer, message = self.append(fresh + self.gen, cap, False, reply)
+        answer, message, turn = self.append(fresh + self.gen, cap, False, reply)
         self.record_reply(self.gen, answer)
-        turn = e.turns[-1]
         finish = "tool_calls" if "tool_calls" in message else "stop" if answer[-1] == self.codec.end else "length"
         usage = dict(prompt_tokens=turn["reused"] + turn["read"], completion_tokens=len(answer),
                      cached_tokens=turn["reused"])
+        if self.effort == "low":
+            usage["reasoning_tokens"] = turn["reasoning"]
         return dict(message=message, finish_reason=finish, usage=usage)

@@ -11,14 +11,16 @@ from pairs import (HERE, NO_WINDOW, ARMS, cleanup, lines, prepare, require, save
 from pairs_verify import session_stats, trace_stats
 
 
-def cancel(folder):
-    env = prepare(folder, "B")
+def cancel(folder, effort):
+    env = prepare(folder, "B", effort)
     command = [sys.executable, "-B", "-u", str(HERE / "worker.py"), "--mode", "confirm"]
     with subprocess.Popen(command, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           text=True, encoding="utf-8", creationflags=NO_WINDOW) as child:
         try:
             request = dict(system="Follow instructions.", tools=[], max_tokens=1024, messages=[
                 dict(role="user", content="Write the numbers from one through five hundred in English.")])
+            if effort == "low":
+                request.update(effort=effort, reasoning_budget=4096, max_tokens=16384)
             child.stdin.write(json.dumps(request) + "\n")
             child.stdin.flush()
             first = json.loads(child.stdout.readline())
@@ -34,9 +36,9 @@ def cancel(folder):
     cleanup(folder)
 
 
-def smoke(folder, timeout):
+def smoke(folder, timeout, effort):
     arm = "A" if timeout else "B"
-    env = prepare(folder, arm)
+    env = prepare(folder, arm, effort)
     model, mode = ARMS[arm]
     work = folder / "fixture"
     work.mkdir()
@@ -58,13 +60,13 @@ def smoke(folder, timeout):
             "}}); }\n", encoding="utf-8")
         prompt = "Reply with OK only."
     start = time.monotonic()
-    run = subprocess.run(["aw", "--raw", "--harness", "pi", "--model", model, "--effort", "off", prompt],
+    run = subprocess.run(["aw", "--raw", "--harness", "pi", "--model", model, "--effort", effort, prompt],
                          cwd=work, env=env, capture_output=True, timeout=635, creationflags=NO_WINDOW)
     elapsed = time.monotonic() - start
     (folder / "aw.log").write_bytes(run.stderr)
     cleanup(folder)
     events = list(lines(folder / "worker/trace.jsonl"))
-    stats = trace_stats(events, mode, sha(ENGINE.read_bytes()), timeout)
+    stats = trace_stats(events, mode, sha(ENGINE.read_bytes()), timeout, effort)
     if timeout:
         require(run.returncode and 598 < elapsed < 630 and b"native provider timed out" in run.stderr.lower()
                 and stats["turns"] == 1, "aw deadline did not interrupt a real session")
@@ -73,7 +75,7 @@ def smoke(folder, timeout):
                 and stats["write_proposals"] == 1 and stats["turns"] >= 3, "synthetic Pi edit failed")
         session, = (folder / "pi/sessions").rglob("*.jsonl")
         public = [e for e in events if e["event"] == "turn" and not e["private"]]
-        stats.update(session_stats(session, model, public, False))
+        stats.update(session_stats(session, model, public, False, effort))
         require(stats["compactions"] == 0 and stats["stop"] == "stop", "unexpected Pi compaction or stop")
     save(folder / "verified.json", dict(elapsed=elapsed, **stats))
 
@@ -81,13 +83,14 @@ def smoke(folder, timeout):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("out", type=Path)
+    cli.add_argument("--effort", choices=("off", "low"), default="off")
     cli.add_argument("checks", choices=("cancel", "smoke", "timeout"), nargs="+")
     args = cli.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     for check in args.checks:
         folder = args.out.resolve() / check
         if check == "cancel":
-            cancel(folder)
+            cancel(folder, args.effort)
         else:
-            smoke(folder, check == "timeout")
+            smoke(folder, check == "timeout", args.effort)
         print(check, "verified", flush=True)
