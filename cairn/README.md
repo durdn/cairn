@@ -1,4 +1,4 @@
-# Cairn
+# Cairn build and experiment guide
 
 **14 December · [Deployment decision](RESULTS.md) · [Low-thinking Zebench](LOW.md) · [Selective memory plan](RERAMP.md) · [Resume on RTX11](RESUME.md)**
 
@@ -7,9 +7,11 @@ as the default. The Pi and Imagestream text integrations remain opt-in.
 See the [repetition investigation](STALLS.md) for the ticket and shell loops
 and the [earlier results](INTERIM.md) for the thinking-off baseline.
 
-Cairn lets Qwen4 release finished work from its live Basalt cache and continue from the surviving state. A private process owns one text conversation. It runs the existing Qwen4 35B A3B NVFP4 pack with INT8 KV and greedy decoding. [Pi](PI.md) and cold Zebench edits support low thinking with 4,096 private tokens inside 16,384 total. The desk and synthetic tickets still use thinking off. **No LoRA is required.** The Inkling adapters in this repository have different shapes and a different action interface.
+Cairn lets Qwen4 release finished work from its live Basalt cache and continue from the surviving state. A private process owns one text conversation. It runs the Qwen4 35B A3B NVFP4 pack with INT8 KV and greedy decoding. [Pi](PI.md) and cold Zebench edits support low thinking with 4,096 private tokens inside 16,384 total. The desk and synthetic tickets still use thinking off. No adapter is required.
 
-[Run the 256K experiment](WORKLOG.md#run-the-256k-experiment) · [Worklog and next steps](WORKLOG.md) · [Results on RTX11](RESULTS.md) · [Engine changes](engine) · [Memory policy](memory.py) · [Original Zap](../README.md)
+[Project overview](../README.md) · [CPU tests](../docs/history/methodology.md) · [Windows build](#build-on-windows) · [256K experiment](WORKLOG.md#run-the-256k-experiment) · [Engine changes](engine) · [Memory policy](memory.py)
+
+Run the commands below from the repository root. Start with the [CPU checks](../README.md#start-with-the-cpu-tests) for a model-free checkout. The GPU examples assume the staged Windows environment described below. Keep the synthetic ticket settings separate from the [Pi repository protocol](PAIRS.md).
 
 ## Choose a memory target
 
@@ -158,4 +160,4 @@ For three cold, no-tools trials, validate both controls for all ten bounded task
 
 For one low-thinking pass, add `--effort low --repeats 1` and use a fresh output directory. Regrade it with `python -B cairn/bounded_verify.py "$out/bounded" --controls "$out/bounded-controls.json"` in the same isolated benchmark environment. The default off run reserves 8,192 tokens. Compare the two budgets descriptively.
 
-The approach follows [Tim Kellogg's Zap article](https://timkellogg.me/blog/2026/12/10/zap) and this fork's [porting checklist](../AGENT-INSTALL.md#porting-to-another-engine). The CUDA and Qwen-specific implementation lives here. No trained Inkling weights are used.
+The [historical design notes](../docs/history/README.md) explain the ideas behind Cairn. The [porting checklist](../docs/history/methodology.md#porting-checklist) maps the original invariants to the Qwen4 implementation and tests.

@@ -20,6 +20,8 @@
 
 The scheduler exited at the requested boundary. Both agents timed out. Their workers and engines exited and the GPU lease was released. `sm.json` records the pause. `sm.pid` and `sm.log` are historical. The file `pause-after-pair` remains in the study root. The reports in `paused-9` are snapshots. Keep raw patches, logs, receipts and reports on the benchmark machine.
 
+**Runtime change after the pause.** At 13:59 CET the neighboring Imagestream checkout changed `ops/local/Start-PiQwen.ps1` and `ops/local/Pi-Basalt.ps1` in `24d8b89`. The pinned checkout still verifies all nine pairs without `--check-runtime`. The runtime check now refuses to resume because both script hashes and the input revision differ. The plan expected `6bca6dbbf086b8b007f2d45f0828e4f73c6e7ec8`. For a future continuation, use a separate matching benchmark environment and verify every pin. Treat a changed handoff as a new study. Preserve the existing plan, pause file and working checkouts.
+
 From the current Zap checkout, check the last handoff and recompute the verified totals on CPU.
 
 ```powershell
@@ -49,9 +51,13 @@ if (-not (Test-Path -LiteralPath $base)) { git worktree add --detach $base $comm
 if ((git -C $base rev-parse HEAD) -ne $commit -or (git -C $base status --porcelain)) {
     throw 'Inspect the pinned low checkout'
 }
-& $py -B "$base\cairn\pairs.py" report $low --check-runtime --markdown
+& $py -B "$base\cairn\pairs.py" report $low --markdown
 if ($LASTEXITCODE) { throw 'Check for an active pair or inspect the evidence' }
 & $py -B cairn/stalls.py pairs $low
+if ($LASTEXITCODE) { throw 'Inspect the session or trace evidence' }
+# Additional preflight for a future continuation. This checks neighboring inputs too.
+& $py -B "$base\cairn\pairs.py" report $low --check-runtime --markdown
+if ($LASTEXITCODE) { throw 'Keep paused and inspect the frozen runtime inputs' }
 ```
 
 **Future GPU window only.** Check Rex, GPU use, benchmark processes and lease 8791. Once the operator releases the GPU and the pinned report verifies, remove only the empty `$low\pause-after-pair` file. Resume with `& $py -B -u "$base\cairn\pairs.py" run $low --gpu-released --pairs 1`. Check the report again before scheduling the remaining eight medium pairs. Keep the 600-second cap, independent regrades and alternating order. At 18 pairs verify digest `f65a601b0877`. The nine hard tasks require both arms to pass at least three medium tasks each. See [PAIRS.md](PAIRS.md). Test any intervention in a separate study.

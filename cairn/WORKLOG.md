@@ -1,5 +1,15 @@
 # Cairn worklog and handoff
 
+## 14 December 2026 · Repository layout
+
+Cairn is the active implementation. The [historical notes](../docs/history/README.md)
+preserve the original Zap design and point to the exact source, tests and
+training recipe at the fork point. The [desk fixture](desk_fixture.py)
+now runs directly in Cairn. Regression tests cover the original prompts,
+signed reports and expected outcomes through the first route change.
+The saved 12-job pair replayed on CPU at 12/12 for each arm.
+The nine-pair benchmark remains paused in its original checkout.
+
 ## 14 December 2026 · Low-thinking Zebench
 
 [Results and deployment decision](RESULTS.md) · [Task scores](LOW.md) · [Repetition investigation](STALLS.md) · [Handoff](RESUME.md)

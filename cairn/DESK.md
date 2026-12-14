@@ -1,5 +1,11 @@
 # Continuous Cairn release desk
 
+The [fixture](desk_fixture.py) generates the reports, Git revisions and
+SQLite effects from the original Zap desk. The [Cairn protocol](desk_protocol.py)
+defines prompts and action parsing. The [test guide](../docs/history/methodology.md)
+shows how we check compatibility with the first 26 recorded jobs and which
+scoring rules differ.
+
 The caller supplies a fresh, started 262,144-token engine and its codec to
 `desk.run(engine, codec, out, mode, jobs, seed)`. It owns the lease, startup,
 shutdown and engine provenance. Give each trial an empty Path outside Git.

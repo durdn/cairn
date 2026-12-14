@@ -48,7 +48,7 @@ A ran out of room for step 2 of job 548. B missed jobs 363, 399 and 440, then re
 
 B got 97/97 one-time questions right when it had opened the source. It never opened the other 34, including 12 in the shared prefix. Archive retrieval was weaker even on the first 547. Full-schedule scores include skipped and unopened probes. These dependent jobs represent a single run per arm. The engine sustained a smaller cache, while the agent's work became unreliable.
 
-For context, the [original Inkling trial](../zap/study/results/endurance/distance.scores.json) recorded 660/660 correct jobs, 121/131 closed-source answers, 65/66 archive answers and zero duplicates with trained weights, pins, a locator and 21 restores. Its model, prompts, memory target and recovery procedure differ. The [earlier Cairn ticket test](RESULTS.md) reached 252/252 across 309,819 fresh tokens with host-pinned dependencies. Neither result predicts repository patch success.
+For context, the [original Inkling trial](../docs/history/distance.scores.json) recorded 660/660 correct jobs, 121/131 closed-source answers, 65/66 archive answers and zero duplicates with trained weights, pins, a locator and 21 restores. Its model, prompts, memory target and recovery procedure differ. The [earlier Cairn ticket test](RESULTS.md#32k-target-inside-a-256k-window) reached 252/252 across 309,819 fresh tokens with host-pinned dependencies. Neither result predicts repository patch success.
 
 ### Check the offer timing
 

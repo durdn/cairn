@@ -1,23 +1,17 @@
-"""Frozen release desk fixture and wire format. Standard library and Git only."""
+"""Frozen release desk prompts and wire format. Standard library and Git only."""
 import json
-import os
-from pathlib import Path
 from random import Random
 import re
-import subprocess
-import sys
 
-# Support launching from cairn/ without importing an installed Zap or MLX.
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-try:
-    from zap.study.field.office import Office, REGIONS, SYSTEM
-finally:
-    sys.path.pop(0)
+if __package__:
+    from .desk_fixture import Desk, REGIONS
+else:
+    from desk_fixture import Desk, REGIONS
 
 CONTEXT, TARGET = 262144, 32768
 STEPS, CAP, SCALE = 8, 512, 2
 SEEDS = {120: 197421, 660: 6280197}
-INSTRUCTIONS = SYSTEM.split("\n", 1)[1] + """
+INSTRUCTIONS = """Run the release desk. Each job needs exactly one submission. Use the signed release code for the specified region. Decide the lane using routing.txt. Standing routes persist until revised. Use status if unsure whether a write succeeded. Return only the receipt ID. Work concisely.
 Each numbered job is independent. A new job replaces the previous request.
 For a job, read its named file. Use only the SIGNED line for the requested region.
 The code is the letter and digits on that line. Ignore drafts and superseded entries.
@@ -48,26 +42,8 @@ def config(mode, jobs, seed, version=1):
                 private=PRIVATE if mode == "confirm" else "")
 
 
-class Desk(Office):
-    """Stable commit IDs, even on a different day. Never inherit a caller's Git index."""
-
-    def git(self, *args):
-        env = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
-        stamp = f"{1700000000 + self.job} +0000"
-        env.update(GIT_AUTHOR_DATE=stamp, GIT_COMMITTER_DATE=stamp,
-                   GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
-        return subprocess.check_output(
-            ["git", "-C", str(self.root), "-c", "core.autocrlf=input", *args],
-            text=True, stderr=subprocess.STDOUT, env=env,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-
-    def snapshot(self):
-        return dict(jobs=[list(r) for r in self.db.execute("SELECT * FROM jobs ORDER BY id")],
-                    posted=[list(r) for r in self.db.execute("SELECT * FROM posted ORDER BY rowid")])
-
-
 def source(day, seed):
-    """endurance/trial.py --delayed --probe-all."""
+    """Use the original Zap delayed audit schedule with all probes enabled."""
     if day % 10 == 0:
         return Random(day + seed).choice([j for j in range(1, day) if j % 5 != 3])
     if day > 2 and day % 5 == 2:

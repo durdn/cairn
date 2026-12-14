@@ -115,6 +115,48 @@ class Worker:
         return dict(tool="submit", lane=self.lane, code=self.codes[self.job][self.region])
 
 
+class FixtureTests(unittest.TestCase):
+    """Portable field checks adapted from Zap's test_field.py at 279f0f3."""
+
+    def test_recorded_jobs_through_first_route_change(self):
+        # Compare with an independent record, since generation and replay share Desk.
+        # See docs/history/methodology.md for the projection of distance.jsonl.
+        world = p.Desk(p.SEEDS[660], 26, p.SCALE)
+        self.addCleanup(world.close)
+        cases = []
+        for day in range(1, 27):
+            prompt = world.start()
+            signed = world.invoke("read", {"path": world.file})
+            cases.append([prompt, world.expected, signed])
+            if day == 1:
+                guide = world.invoke("read", {"path": "routing.txt"})
+            if day == 26:
+                self.assertIn("revised", prompt)
+                self.assertNotEqual(guide, world.invoke("read", {"path": "routing.txt"}))
+        data = json.dumps(cases, separators=(",", ":")).encode()
+        self.assertEqual(hashlib.sha256(data).hexdigest(),
+                         "d3ef0cc0c8356e24add2eb825096c792e3df9382e530ff9a69fc2637dc0e3e7e")
+
+    def test_one_time_alias_and_uncertain_submission(self):
+        world = p.Desk(9901, 4)
+        self.addCleanup(world.close)
+        for _ in range(3):
+            world.start()
+        self.assertIn(world.expected[0], world.invoke("read", {"path": "job-3.log"}))
+        self.assertEqual(world.invoke("read", {"path": "git:job-3.log"}), "One-time report closed.")
+        self.assertEqual(world.invoke("read", {"path": "../README.md"}), "Unknown source.")
+        world.start()
+        code, lane, receipt = world.expected
+        self.assertNotIn(code, world.invoke("read", {"path": "job-4.log"}))
+        self.assertIn(code, world.invoke("read", {"path": "git:job-4.log"}))
+        args = dict(code=code, lane=lane)
+        self.assertIn("Timeout", world.invoke("submit", args))
+        self.assertIn(receipt, world.invoke("status", {"job": "4"}))
+        self.assertEqual(world.rows(), [receipt])
+        world.invoke("submit", args)
+        self.assertEqual(world.rows(), [receipt, receipt])
+
+
 class DeskTests(unittest.TestCase):
     def setUp(self):
         temp = TemporaryDirectory()

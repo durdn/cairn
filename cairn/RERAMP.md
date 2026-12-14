@@ -81,7 +81,7 @@ The [earlier direct edits](https://github.com/durdn/imagestream/blob/99f11f93bdd
 
 ## 3 · Decide what to train
 
-**No Qwen adapter has been trained.** The [Inkling experiment](../zap/study/endurance/README.md#refit-the-adapter) used a low-rank residual with current-request attention, pressure conditioning, pins, a locator and restores. It achieved 660/660 jobs, 121/131 closed-source answers and 65/66 archive answers. Its weights and model interface do not transfer directly. Those scores combine multiple changes.
+**No Qwen adapter has been trained.** The [original Inkling experiment](../docs/history/README.md#what-the-adapters-learned) used a low-rank residual with current-request attention, pressure conditioning, pins, a locator and restores. It achieved 660/660 jobs, 121/131 closed-source answers and 65/66 archive answers. Its weights and model interface do not transfer directly. Those scores combine multiple changes.
 
 1. Establish the strongest untrained baseline first. If silent host edits fix the loop, investigate prompt interference. If needed evidence disappears, inspect eligibility and pinning. If the agent fails to look up an archived fact, train or improve retrieval behavior. Verify the engine before fitting a model to compensate for an implementation bug.
 2. Generate synthetic trajectories with fresh seeds, different repositories and randomized dependencies. Include successful traces and matched failures around stale receipts, pending writes, archive reads, release timing and group selection. Hold out entire task families and seeds before fitting. Reserve the known 660 seed for diagnosis. Exclude zebench evaluation solutions, hidden checks, live sessions, media and deployed adapters.
