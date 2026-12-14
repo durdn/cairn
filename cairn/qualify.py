@@ -26,7 +26,7 @@ def cancel(folder):
             output, _ = child.communicate('{"cancel":true}\n', timeout=30)
             events = [json.loads(line) for line in output.splitlines()]
             require(not any(e["event"] == "done" for e in events) and events[-1]["reason"] == "cancelled",
-                    "cancelled turn completed")
+                    f"unexpected termination after cancel: {events[-1].get('reason', events[-1]['event'])}")
         finally:
             if child.poll() is None:
                 child.kill()

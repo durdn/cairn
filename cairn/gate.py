@@ -7,8 +7,9 @@ import threading
 from bridge import Bridge
 from worker import guard_children, local
 
-SYSTEM = ("You are testing a tiny filesystem. Follow the newest instruction exactly. "
-          "Call functions with the requested arguments. Never invent file contents.")
+SYSTEM = ("You are a filesystem tool executor. When asked to read or write, output ONLY the requested "
+          "tool calls immediately, with no prose or acknowledgement. Emit all requested calls together. "
+          "Use the exact paths, without adding any extension. Never invent file contents.")
 TOOLS = [dict(type="function", function=dict(name=name, description=description,
                parameters=dict(type="object", required=keys, properties={k: dict(type="string") for k in keys})))
          for name, description, keys in [
@@ -16,8 +17,30 @@ TOOLS = [dict(type="function", function=dict(name=name, description=description,
              ("write", "Save content at path.", ["path", "content"])]]
 
 
+class Fixture(Bridge):
+    """Prefill only the opening parallel read pair. No facts, decision or write are supplied."""
+    def append(self, fresh, cap, private, reply=None):
+        if self.engine.rev == 0:
+            batch = [dict(id=path, function=dict(name="read", arguments=dict(path=path)))
+                     for path in ("north", "south")]
+            ids = self.encode([dict(role="assistant", content="", tool_calls=batch)])
+            if ids[:len(self.gen)] != self.gen or ids[-2:] != [self.codec.end, self.codec.newline]:
+                raise RuntimeError("Unexpected Qwen assistant template")
+            opening = ids[len(self.gen):-2]
+            for token in opening:
+                reply.token(token)
+            self.gen.extend(opening)
+            fresh += opening
+        return super().append(fresh, cap, private, reply)
+
+    def record_reply(self, prefix, answer, private=False):
+        super().record_reply(prefix, answer, private)
+        if self.engine.rev == 1:
+            self.gen = self.encode([], generation=True)
+
+
 def exercise(engine, codec, mode, trace, folder):
-    bridge = Bridge(engine, codec, mode, trace)
+    bridge = Fixture(engine, codec, mode, trace)
     messages = []
     writes = []
     req = dict(system=SYSTEM, tools=TOOLS, messages=messages, max_tokens=256)
@@ -65,7 +88,7 @@ def exercise(engine, codec, mode, trace, folder):
                "south": "One-time source. South code is VIOLET.",
                "archive": "".join(f"Recovered row {i:05d}: green.\n" for i in range(4300)),
                "status": "Ready."}
-    ask("Call read twice in this response, for north and south. Remember both codes until I ask for a write.",
+    ask('Call read(path="north") and read(path="south") in parallel. Return exactly two tool calls.',
         ["north", "south"])
     ask("Now call read once for archive. Do not write yet.", ["archive"])
     ask("The archive is processed. Call read once for status. Do not write yet.", ["status"])

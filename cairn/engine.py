@@ -119,8 +119,15 @@ class Engine:
                 self.process.kill()
                 self.process.wait()
         finally:
-            self.process.stdin.close()
-            self.process.stdout.close()
+            try:
+                self.process.stdin.close()
+            except OSError:
+                # Windows can flush a broken pipe after cancellation. Do not mask
+                # the original failure once we have observed process exit.
+                if self.process.poll() is None:
+                    raise
+            finally:
+                self.process.stdout.close()
 
 
 class Session:

@@ -119,6 +119,10 @@ def local(mode, out, cancelled, trace, *, parity=False):
         finally:
             done.set()
             watcher.join()
+            if cause:
+                # TerminateProcess is asynchronous. Wait for the process handle
+                # before Engine.close can try sending QUIT on a closed pipe.
+                engine.process.wait(timeout=15)
 
 
 def emit(event, **fields):

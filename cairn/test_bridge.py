@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import Mock
 
 from bridge import Bridge, disposable
+from engine import Engine
 from gate import exercise, TOOLS
 from worker import Codec, RUNTIME, PACK
 
@@ -56,7 +57,7 @@ class Protocol(unittest.TestCase):
         for mode, decision in (("confirm", ["Y"]), ("confirm", ["N"]), ("off", [])):
             with self.subTest(mode=mode, decision=decision), TemporaryDirectory() as folder:
                 engine = Script(self.c, [
-                    xml("read", path="north") + xml("read", path="south"),
+                    "",  # the fixture prefills the parallel reads
                     xml("read", path="archive"), xml("read", path="status"), *decision,
                     xml("write", path="result.txt", content="JASPER VIOLET"), "OK"])
                 events = []
@@ -108,6 +109,15 @@ class Protocol(unittest.TestCase):
 
 
 class Retention(unittest.TestCase):
+    def test_pipe_closed_after_cancellation(self):
+        engine = Engine.__new__(Engine)
+        engine.process = Mock()
+        engine.process.poll.return_value = 1
+        engine.process.stdin.close.side_effect = OSError(22, "broken pipe")
+        engine.close()
+        engine.process.stdout.close.assert_called_once()
+        engine.process.stdin.write.assert_not_called()
+
     def test_only_completed_observations(self):
         def can(name, content="ok", command=""):
             call = dict(function=dict(name=name, arguments=json.dumps(dict(command=command))))

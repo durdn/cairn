@@ -15,6 +15,10 @@ These use fabricated traces and artifacts. No model or benchmark runs during the
 
 Use the leader's 54-control report and the output directory from a successful `gate.py`
 run with this build. Verify cancellation and lease recovery separately before scoring.
+The synthetic gate prefills two parallel read calls so both runs receive their results
+in reverse order. Qwen must read the archive and status, write the two original codes
+once and finish the conversation. The fixture refuses a repeated write response.
+No opening calls are supplied to scored tasks or the independent Pi smoke check.
 Keep controls, gate outputs and the new study outside the source checkouts and all
 candidate directories. Use a short path to leave room for Pi session filenames.
 
