@@ -2,7 +2,7 @@
 
 **Can a coding agent discard a large tool result and keep working from the cache it already built?** Cairn experiments with that question on Qwen4 35B A3B, using a private Basalt process, CUDA and an INT8 attention cache on Windows.
 
-[Build and run](cairn/README.md) · [Results](cairn/RESULTS.md) · [Pi integration](cairn/PI.md) · [Repetition investigation](cairn/STALLS.md) · [How Zap inspired Cairn](docs/history/README.md)
+[Harlan reviewer trial](cairn/REVIEWER.md) · [Build and run](cairn/README.md) · [Results](cairn/RESULTS.md) · [Pi integration](cairn/PI.md) · [Repetition investigation](cairn/STALLS.md) · [How Zap inspired Cairn](docs/history/README.md)
 
 ## One edit, end to end
 

@@ -69,7 +69,7 @@ def handoff():
 
 
 @contextmanager
-def local(mode, out, cancelled, trace, *, parity=False, effort="off", pilot=None):
+def local(mode, out, cancelled, trace, *, parity=False, effort="off", pilot=None, engine_class=Engine):
     """The worker alone holds 8791, including handoff, load, generation and shutdown."""
     if not (RUNTIME / "bin/basalt.exe").is_file() or not PACK.is_file():
         raise FileNotFoundError("Missing Cairn binary or pack")
@@ -91,7 +91,7 @@ def local(mode, out, cancelled, trace, *, parity=False, effort="off", pilot=None
         log = stack.enter_context((out / "engine.log").open("xb")) if out else subprocess.DEVNULL
         if out:
             os.environ["USERPROFILE"] = str(out)
-        engine = Engine(RUNTIME, PACK, CONTEXT, log)
+        engine = engine_class(RUNTIME, PACK, CONTEXT, log)
         stack.callback(engine.close)
         done = threading.Event()
         cause = []

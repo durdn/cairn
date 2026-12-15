@@ -98,6 +98,8 @@ class Codec:
 
 
 class Engine:
+    prompt_cache = 1
+
     def __init__(self, runtime, pack, context, log):
         self.live = self.rev = 0
         self.edits = []
@@ -105,7 +107,7 @@ class Engine:
         self.context = context
         self.args = [str(Path(runtime) / "bin/basalt.exe"), "--serve", "--model", str(pack),
                      "--max-context", str(context), "--kv", "int8", "--spec", "0", "--suffix-draft", "0",
-                     "--max-running", "1", "--prompt-cache", "1", "--prompt-cache-every", "0",
+                     "--max-running", "1", "--prompt-cache", str(self.prompt_cache), "--prompt-cache-every", "0",
                      "--conversation-cache-mib", "0", "--conversation-cache-disk-mib", "0",
                      "--vram-reserve-mib", "1200"]
         self.process = subprocess.Popen(self.args, cwd=runtime, stdin=subprocess.PIPE, stdout=subprocess.PIPE,

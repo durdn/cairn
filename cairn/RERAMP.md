@@ -1,6 +1,6 @@
 # Cairn re-ramp · A resident reviewer for Harlan
 
-14 December 2026 · Proposed experiment · [Prior results](RESULTS.md) · [Paused runs](RESUME.md) · [Archived plan](ZEBENCH-PLAN.md)
+14 December 2026 · [15 December pilot results](REVIEWER.md) · [Prior results](RESULTS.md) · [Paused runs](RESUME.md) · [Archived plan](ZEBENCH-PLAN.md)
 
 **Can a reviewer follow a week of agent work and catch a consequential oversight before the next decision?** Start with Harlan, which already records activity across sessions. Give the reviewer one job. When work changes hands, point out a still-relevant constraint that the next agent appears to have missed. Stay quiet otherwise.
 
