@@ -6,7 +6,7 @@
 
 **Operator update, 19:16 CET.** The [low-thinking Zebench study](LOW.md) stopped after 13/18 pairs. The question is whether live editing enables useful work beyond the context limit or improves model capability. The [decision](RESULTS.md) keeps the installed Pi provider. The plan below is historical. Leave the remaining pairs, [six pilot attempts](PILOT.md), training and another 660-job run parked.
 
-The [current re-ramp](RERAMP.md) concerns a resident reviewer of Harlan evidence.
+The [reviewer plan](REVIEWER-PLAN.md) concerns a resident reviewer of Harlan evidence.
 
 ## What the agent must learn to discard
 

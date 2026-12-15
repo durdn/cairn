@@ -65,7 +65,7 @@ do not measure the quality of that reviewer.
 
 ### When to revisit
 
-The [Harlan reviewer plan](RERAMP.md) starts with existing event evidence.
+The [Harlan reviewer plan](REVIEWER-PLAN.md) starts with existing event evidence.
 Can the reviewer notice an earlier requirement that matters to a new
 decision without raising stale alarms? Compare a small CPU list of open
 issues and retrieval with the same model using live cache edits. No new

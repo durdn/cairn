@@ -30,7 +30,7 @@ The [failure analysis](cairn/STALLS.md) separates a stale receipt triggered in a
 
 ## Next experiment
 
-The [Harlan reviewer plan](cairn/RERAMP.md) asks whether a background agent can spot a missed constraint when work moves between sessions. Start with a CPU replay and measure how often a warning would change a decision. Compare live memory with simple rules and retrieval only if the evidence supports useful warnings.
+The [next Harlan experiment](cairn/RERAMP.md) asks whether independent tasks suggest a useful shared test or a new direction. Start with an offline CPU replay. The [first pilot](cairn/REVIEWER.md) measured how well a reviewer selects existing notes.
 
 ## Start with the CPU tests
 

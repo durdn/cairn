@@ -1,6 +1,6 @@
 # Cairn build and experiment guide
 
-**15 December · [Harlan reviewer measurements](REVIEWER.md) · [Plan](RERAMP.md) · [Deployment decision](RESULTS.md) · [Low-thinking Zebench](LOW.md) · [Resume on RTX11](RESUME.md)**
+**15 December · [Harlan reviewer measurements](REVIEWER.md) · [Next cycle · ideas across tasks](RERAMP.md) · [Deployment decision](RESULTS.md) · [Low-thinking Zebench](LOW.md) · [Resume on RTX11](RESUME.md)**
 
 Zebench is paused after 13 of 18 planned pairs. Keep the existing provider
 as the default. The Pi and Imagestream text integrations remain opt-in.

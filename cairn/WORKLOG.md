@@ -1,8 +1,12 @@
 # Cairn worklog and handoff
 
+## 15 December 2026 · Ideas across tasks
+
+The [pilot results](REVIEWER.md) cover selection of existing notes. The [next re-ramp](RERAMP.md) records the real replay observations and proposes discovery of new ideas across tasks. The GPU is reserved for the operator. No background service was started.
+
 ## 14 December 2026 · Refocus on session review
 
-The [new re-ramp](RERAMP.md) uses Harlan's project-scoped evidence to
+The [reviewer plan](REVIEWER-PLAN.md) uses Harlan's project-scoped evidence to
 test whether a reviewer can catch forgotten constraints across sessions.
 Begin with synthetic replay and a rules baseline. The [earlier plan](ZEBENCH-PLAN.md)
 remains available for interpreting the coding and endurance results.

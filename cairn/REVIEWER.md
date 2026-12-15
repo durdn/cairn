@@ -1,6 +1,6 @@
 # A private reviewer for Harlan
 
-15 December 2026 · [Experiment plan](RERAMP.md) · [Trial measurements](review_results.json) · [Machine and engine](RESULTS.md)
+15 December 2026 · [Experiment plan](REVIEWER-PLAN.md) · [Trial measurements](review_results.json) · [Machine and engine](RESULTS.md)
 
 **Keep the notes on CPU. Borrow the GPU for a batch when it is free.** On RTX11, the rules process peaked below 29 MiB. A Qwen4 review occupied most of the card for about a minute, including 43–45 seconds to get ready. Keeping weights resident would compete with local rendering even with a very small attention cache.
 

@@ -1,8 +1,6 @@
 # Resume Cairn · Selective memory editing
 
-**Start with the [Harlan reviewer re-ramp](RERAMP.md).** The next proposed
-step is an offline CPU replay of four synthetic cases. The benchmark
-instructions below preserve earlier evidence. No GPU work is scheduled.
+**Start with the [idea discovery re-ramp](RERAMP.md).** The four reviewer controls passed. The next cycle starts on CPU. Keep the GPU free for the operator and leave the coding trials paused.
 
 **RTX11, 14 December 2026 · stopped at 19:16 CET.** The GPU was released.
 There are 13 verified low-thinking pairs, no incomplete arm and a

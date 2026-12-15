@@ -10,7 +10,7 @@ The [repetition investigation](STALLS.md) traces the stale receipts through
 the saved cuts and measures repeated shell results in the 11 sealed pairs.
 The operator prioritized low-thinking Zebench ahead of another long desk run.
 
-The [earlier re-ramp plan](ZEBENCH-PLAN.md) superseded the recommendation to finish the thinking-off pairs first. The [current plan](RERAMP.md) starts with a Harlan replay. Preserve the 11-pair baseline and keep the existing 660 seed for diagnosis.
+The [earlier re-ramp plan](ZEBENCH-PLAN.md) superseded the recommendation to finish the thinking-off pairs first. The [reviewer plan](REVIEWER-PLAN.md) starts with a Harlan replay. Preserve the 11-pair baseline and keep the existing 660 seed for diagnosis.
 
 ## Git and SQLite endurance
 
